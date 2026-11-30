@@ -220,7 +220,7 @@ gwas:
     iid_col: "participant_id"
     fid_col: "ab_g_stc__design_id__fam"
     tractor:
-      num_ancestries: 2
+      num_ancestries: 5
       method: "linear"
 prsPipeline:
     iid_col: "IID"
