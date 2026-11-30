@@ -22,9 +22,9 @@ wildcard_constraints:
 def input_is_per_chromosome():
     return "{CHR}" in config.get("INPUT", "")
 
-OUT_DIR = Path(config.get("OUT_DIR", "/path/to/out"))
-REF = Path(config.get("REF", "/path/to/ref"))
-STORAGE_PREFIX = Path(os.path.abspath(config.get("local-storage-prefix", "/tmp")))
+OUT_DIR = Path(config.get("OUT_DIR", "output"))
+REF = Path(config.get("REF", "ref"))
+STORAGE_PREFIX = Path(os.path.abspath(config.get("local-storage-prefix", "tmp")))
 ANCESTRY_MODEL = "lai" if config.get("ancestry", {}).get("model", "pca") == "rfmix" else config.get("ancestry", {}).get("model", "pca")
 
 SCRIPTS_DIR = (Path(workflow.basedir) / "scripts").resolve()
@@ -673,7 +673,7 @@ rule run_train_gnomix:
         runtime=420,  # 1 week
     input:
         expand(
-            f"{config.get('OUT_DIR', '/path/to/out')}/03-localAncestry/chr{{CHR}}_ancestry_gnomix",
+            f"{config.get('OUT_DIR', 'output')}/03-localAncestry/chr{{CHR}}_ancestry_gnomix",
             CHR=LOCAL_ANCESTRY_CHROMOSOMES,
         ),
 

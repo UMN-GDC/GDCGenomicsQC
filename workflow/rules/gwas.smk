@@ -489,7 +489,7 @@ if GWAS_ACTIVE:
                 dosage=expand(
                     _gwas_outdir("{subset}")
                     / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}_anc{{anc}}.dosage.txt",
+                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.dosage.txt",
                     anc=range(TRACTOR_NUM_ANCS),
                     subset=["{subset}"],
                     CHR=["{CHR}"],
@@ -497,7 +497,7 @@ if GWAS_ACTIVE:
                 hapcount=expand(
                     _gwas_outdir("{subset}")
                     / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}_anc{{anc}}.hapcount.txt",
+                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.hapcount.txt",
                     anc=range(TRACTOR_NUM_ANCS),
                     subset=["{subset}"],
                     CHR=["{CHR}"],
@@ -531,7 +531,7 @@ if GWAS_ACTIVE:
                 dosage=expand(
                     _gwas_outdir("{subset}")
                     / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}_anc{{anc}}.dosage.txt",
+                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.dosage.txt",
                     anc=range(TRACTOR_NUM_ANCS),
                     subset=["{subset}"],
                     CHR=LOCAL_ANCESTRY_CHROMOSOMES,
@@ -539,7 +539,7 @@ if GWAS_ACTIVE:
                 hapcount=expand(
                     _gwas_outdir("{subset}")
                     / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}_anc{{anc}}.hapcount.txt",
+                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.hapcount.txt",
                     anc=range(TRACTOR_NUM_ANCS),
                     subset=["{subset}"],
                     CHR=LOCAL_ANCESTRY_CHROMOSOMES,

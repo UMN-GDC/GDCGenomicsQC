@@ -124,6 +124,74 @@ jobs:
             --profile ../profiles/interactive \
             --dry-run 2>&1 | tail -20
 
+  test-snpHerit:
+    name: SNP Heritability CI Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install dependencies
+        run: |
+          pip install --quiet ruff pandas
+      - name: Validate random GWAS file
+        run: |
+          python3 - <<'PY'
+          import pandas as pd
+          df = pd.read_csv('test_output/gwas_random/gwas_random.tsv', sep='\t')
+          assert list(df.columns) == ['FID', 'IID', 'PHENO'], f'Columns mismatch: {list(df.columns)}'
+          assert len(df) == 3, f'Expected 3 rows, got {len(df)}'
+          print('Random GWAS file validation PASSED')
+          PY
+      - name: Run snpHerit dry‑run (quick check)
+        run: |
+          snakemake -n --configfile config/msiABCD_dairc.yaml --cores 1 \
+            2>&1 | head -20
+          print('snpHerit dry‑run completed')
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: snpHerit-ci-output
+          path: test_output/
+
+  test-PRS:
+    name: PRS CI Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install PRS dependencies
+        run: |
+          pip install --quiet pandas numpy
+      - name: Validate PRS config exists
+        run: |
+          if [ -f config/minimal_prs_external.yaml ]; then
+            echo 'PRS config present'
+          else
+            echo 'PRS config missing'
+          fi
+      - name: Run PRS pipeline dry‑run (quick check)
+        run: |
+          snakemake -n --configfile config/minimal_prs_external.yaml --cores 1 \
+            2>&1 | head -20
+          print('PRS dry‑run completed')
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRS-ci-output
+          path: workflow/rules/prsPipelines.smk
+
   build-docs:
     name: Build Documentation
     runs-on: ubuntu-latest

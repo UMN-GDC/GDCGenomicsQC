@@ -31,7 +31,7 @@ rule checkRelatednessExtractUnrelated:
         scripts_dir=SCRIPTS_DIR,
         input_prefix=lambda wildcards, input: input.pgen[:-5],
         output_prefix=lambda wildcards, output: output.pgen[:-5],
-        ref_path=config.get("REF", "/path/to/ref"),
+        ref_path=config.get("REF", "ref"),
     shell:
         """
         echo "Estimating genetic relatedness"

@@ -30,7 +30,7 @@ if INPUT_IS_PER_CHROMOSOME:
             mem_mb=32000,
             runtime=60,
         params:
-            ref=config.get("REF", "/path/to/ref"),
+            ref=config.get("REF", "ref"),
             output_dir=lambda wildcards, input: OUT_DIR / wildcards.subset,
             sex_check=config.get("SEX_CHECK", False),
             input_prefix=lambda wildcards, input: input.pgen[:-5],
@@ -120,7 +120,7 @@ else:
             mem_mb=32000,
             runtime=60,
         params:
-            ref=config.get("REF", "/path/to/ref"),
+            ref=config.get("REF", "ref"),
             output_dir=lambda wildcards, input: OUT_DIR / wildcards.subset,
             sex_check=config.get("SEX_CHECK", False),
             input_prefix=lambda wildcards, input: input.pgen[:-5],

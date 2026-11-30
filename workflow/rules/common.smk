@@ -1,8 +1,8 @@
 from pathlib import Path
 import pandas as pd
 
-OUT_DIR = Path(config.get("OUT_DIR", "/path/to/out"))
-REF = Path(config.get("REF", "/path/to/ref"))
+OUT_DIR = Path(config.get("OUT_DIR", "output"))
+REF = Path(config.get("REF", "ref"))
 ANCESTRY_MODEL = "lai" if config.get("ancestry", {}).get("model", "pca") == "rfmix" else config.get("ancestry", {}).get("model", "pca")
 CHROMOSOMES = config.get("chromosomes", list(range(1, 23)))
 LOCAL_ANCESTRY_CHROMOSOMES = (
