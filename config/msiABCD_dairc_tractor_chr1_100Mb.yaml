@@ -1,0 +1,49 @@
+INPUT: "/spaces/regulated/abcd-ref-data/dairc/concat/genetics/genotype_microarray/imputed/chr{CHR}_dose.vcf.gz"
+OUT_DIR: "/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed"
+REF: "/projects/standard/gdc/public/Ref"
+build: "GRCh38"
+local-storage-prefix: "/scratch.global/coffm049/tmp"
+conda-frontend: "mamba"
+chromosomes: [1]
+
+ancestry:
+  threshold: 0.8
+  model: "rfmix"
+  ancestry_file: null
+
+localAncestry:
+  method: "rfmix"
+  RFMIX: true
+  test: true
+  thin_subjects: 0.1
+  pbwt_modulo: 0.02
+  pbwt_depth: 4
+  chromosomes: [1]
+  figures: "figures"
+
+internalPCA:
+  method: "plink2"
+  npc: 20
+  plot: false
+  color_by: null
+  phenotype_file: null
+
+gwas:
+  pheno: "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/Imaging/mr_y_smri__vol__aseg.tsv"
+  mpheno: "mr_y_smri__vol__aseg__whb_sum"
+  methods: ["tractor"]
+  subsets: ["full"]
+  pheno_filter: "session_id==ses-00A"
+  iid_col: "participant_id"
+  fid_col: "ab_g_stc__design_id__fam"
+  eigenvec: "/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed/full/internal_pca_plink2.eigenvec"
+  npc: 10
+  qcovar: null
+  prs:
+    enabled: false
+  tractor:
+    num_ancestries: 4
+    method: "linear"
+    dir: "/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed/02-localAncestry"
+    vcf_pattern: "chr1.100Mb.phased.vcf.gz"
+    msp_pattern: "chr1.100Mb.lai.msp.tsv"
