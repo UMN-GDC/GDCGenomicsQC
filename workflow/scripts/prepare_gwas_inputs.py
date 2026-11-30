@@ -8,6 +8,7 @@ discovery (GWAS) and target (PRS) sample sets.
 """
 
 import argparse
+import json
 import re
 import sys
 
@@ -133,6 +134,8 @@ def main():
                         help="Phenotype column name or 1-based trait index")
     parser.add_argument("--pheno-filter", action="append", default=[],
                         help="Phenotype row filter, e.g. session_id==ses-00A")
+    parser.add_argument("--covar-filter", action="append", default=[],
+                        help="Covariate row filter applied to every qcovar file")
     parser.add_argument("--iid-col", default="IID",
                         help="IID column name in phenotype/covariate files")
     parser.add_argument("--fid-col", default="FID",
@@ -140,8 +143,10 @@ def main():
     parser.add_argument("--eigenvec", default=None,
                         help="PLINK2/GCTA eigenvec file (PC columns)")
     parser.add_argument("--npc", type=int, default=10)
-    parser.add_argument("--qcovar", default=None,
-                        help="Optional quantitative covariate table (FID IID ...)")
+    parser.add_argument("--qcovar", action="append", default=[],
+                        help="Quantitative covariate table (FID IID ...); repeatable")
+    parser.add_argument("--qcovar-spec", default=None,
+                        help="JSON list of covariate file/column specifications")
     parser.add_argument("--gwas-keep", required=True)
     parser.add_argument("--prs-keep", required=True)
     parser.add_argument("--gwas-pheno", required=True)
@@ -176,18 +181,63 @@ def main():
             key = sample_key(fid, row[piid], use_fid)
             pc_rows[key] = [row[i] for i in pc_cols]
 
+    specs = []
+    if args.qcovar_spec:
+        try:
+            parsed_specs = json.loads(args.qcovar_spec)
+        except json.JSONDecodeError as exc:
+            sys.exit(f"Invalid --qcovar-spec JSON: {exc}")
+        if not isinstance(parsed_specs, list):
+            sys.exit("--qcovar-spec must be a JSON list")
+        for spec in parsed_specs:
+            if not isinstance(spec, dict) or not spec.get("file"):
+                sys.exit("Each --qcovar-spec entry must contain a 'file'")
+            columns = spec.get("columns")
+            if isinstance(columns, str):
+                columns = [columns]
+            filters = spec.get("filters")
+            if isinstance(filters, str):
+                filters = [filters]
+            specs.append(
+                {
+                    "file": spec["file"],
+                    "columns": columns,
+                    "filters": [str(f) for f in filters] if filters else None,
+                }
+            )
+    specs.extend({"file": path, "columns": None} for path in args.qcovar)
+
     qcovar_names = []
     qcovar_rows = {}
-    if args.qcovar:
-        qheader, qdata = read_table(args.qcovar)
+    for spec in specs:
+        qheader, qdata = read_table(spec["file"])
+        qfilters = list(args.covar_filter or []) + list(spec.get("filters") or [])
+        qdata = filter_rows(qheader, qdata, qfilters, f"covar {spec['file']}")
         qfid, qiid = id_columns(qheader, args.iid_col, args.fid_col)
         skip = {i for i in (qfid, qiid) if i is not None}
-        qcols = [i for i in range(len(qheader)) if i not in skip]
-        qcovar_names = [qheader[i] for i in qcols]
+        if spec["columns"]:
+            lookup = {h.strip().lower(): i for i, h in enumerate(qheader)}
+            qcols = []
+            for column in spec["columns"]:
+                key = str(column).strip().lower()
+                if key not in lookup:
+                    sys.exit(
+                        f"Covariate column '{column}' not found in {spec['file']}: {qheader}"
+                    )
+                qcols.append(lookup[key])
+        else:
+            qcols = [i for i in range(len(qheader)) if i not in skip]
+        names = [qheader[i] for i in qcols]
+        for name in names:
+            if name in qcovar_names:
+                sys.exit(f"Duplicate covariate column '{name}' in {spec['file']}")
+        qcovar_names.extend(names)
         for row in qdata:
             fid = row[qfid] if qfid is not None else row[qiid]
             key = sample_key(fid, row[qiid], use_fid)
-            qcovar_rows[key] = [row[i] for i in qcols]
+            values = qcovar_rows.setdefault(key, {})
+            for name, index in zip(names, qcols):
+                values[name] = row[index] if index < len(row) else ""
 
     gwas_keep, gwas_fid_by_iid = keep_index(read_keep(args.gwas_keep), use_fid)
     prs_keep, prs_fid_by_iid = keep_index(read_keep(args.prs_keep), use_fid)
@@ -214,9 +264,7 @@ def main():
                 covars.append(value)
             if not missing:
                 for name in qcovar_names:
-                    value = qcovar_rows.get(key, [None] * len(qcovar_names))[
-                        qcovar_names.index(name)
-                    ]
+                    value = qcovar_rows.get(key, {}).get(name)
                     if value in (None, "", "NA"):
                         missing = True
                         break

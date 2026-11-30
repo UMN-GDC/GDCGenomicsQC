@@ -1,3 +1,5 @@
+import json
+import shlex
 from pathlib import Path
 # Genome-wide association testing on pipeline subsets.
 #
@@ -22,11 +24,53 @@ GWAS_GCTA_MLMA_GRM = GWAS_CONFIG.get("gcta_mlma_grm")
 GWAS_PHENO = GWAS_CONFIG.get("pheno")
 GWAS_MPHENO = GWAS_CONFIG.get("mpheno", 1)
 GWAS_PHENO_FILTER = GWAS_CONFIG.get("pheno_filter")
+GWAS_COVAR_FILTER = GWAS_CONFIG.get("covar_filter")
 GWAS_IID_COL = GWAS_CONFIG.get("iid_col", "IID")
 GWAS_FID_COL = GWAS_CONFIG.get("fid_col", "FID")
-GWAS_QCOVAR = GWAS_CONFIG.get("qcovar")
+GWAS_QCOVAR_CONFIG = GWAS_CONFIG.get("qcovar")
 GWAS_NPC = int(GWAS_CONFIG.get("npc", 10))
-GWAS_HAS_COVAR = GWAS_NPC > 0 or bool(GWAS_QCOVAR)
+
+
+def _normalize_qcovar(value):
+    if not value:
+        return []
+    items = value if isinstance(value, list) else [value]
+    specs = []
+    for item in items:
+        if isinstance(item, str):
+            specs.append({"file": item, "columns": None})
+            continue
+        if isinstance(item, dict) and item.get("file"):
+            columns = item.get("columns")
+            if isinstance(columns, str):
+                columns = [columns]
+            filters = item.get("filters")
+            if isinstance(filters, str):
+                filters = [filters]
+            specs.append(
+                {
+                    "file": str(item["file"]),
+                    "columns": [str(c) for c in columns] if columns else None,
+                    "filters": [str(f) for f in filters] if filters else None,
+                }
+            )
+            continue
+        raise ValueError(
+            "gwas.qcovar entries must be file paths or mappings with a 'file' key"
+        )
+    return specs
+
+
+def _filter_flags(name, value):
+    if not value:
+        return ""
+    values = value if isinstance(value, list) else [value]
+    return " ".join(f"--{name} {shlex.quote(str(v))}" for v in values)
+
+
+GWAS_QCOVAR_SPECS = _normalize_qcovar(GWAS_QCOVAR_CONFIG)
+GWAS_QCOVAR_FILES = [item["file"] for item in GWAS_QCOVAR_SPECS]
+GWAS_HAS_COVAR = GWAS_NPC > 0 or bool(GWAS_QCOVAR_SPECS)
 GWAS_SPARSE_CUTOFF = GWAS_CONFIG.get("sparse_cutoff", 0.05)
 GWAS_FRACTION = float(GWAS_CONFIG.get("gwas_fraction", 0.5))
 GWAS_SEED = int(GWAS_CONFIG.get("seed", 42))
@@ -222,7 +266,7 @@ if GWAS_ACTIVE:
             eigenvec=lambda w: (
                 [_gwas_eigenvec(w)] if GWAS_NPC > 0 else []
             ),
-            qcovar=lambda w: [GWAS_QCOVAR] if GWAS_QCOVAR else [],
+            qcovar=lambda w: GWAS_QCOVAR_FILES,
             gwas_keep=_gwas_outdir("{subset}") / "samples.gwas.keep",
             prs_keep=_gwas_outdir("{subset}") / "samples.prs.keep",
         output:
@@ -236,16 +280,17 @@ if GWAS_ACTIVE:
         params:
             mpheno=GWAS_MPHENO,
             npc=GWAS_NPC,
-            pheno_filter_flag=(
-                f'--pheno-filter "{GWAS_PHENO_FILTER}"' if GWAS_PHENO_FILTER else ""
-            ),
+            pheno_filter_flags=_filter_flags("pheno-filter", GWAS_PHENO_FILTER),
+            covar_filter_flags=_filter_flags("covar-filter", GWAS_COVAR_FILTER),
             iid_col=GWAS_IID_COL,
             fid_col=GWAS_FID_COL,
             eigenvec_flag=lambda w, input: (
                 f"--eigenvec {input.eigenvec[0]}" if input.eigenvec else ""
             ),
-            qcovar_flag=(
-                f"--qcovar {GWAS_QCOVAR}" if GWAS_QCOVAR else ""
+            qcovar_spec_flag=(
+                f"--qcovar-spec {shlex.quote(json.dumps(GWAS_QCOVAR_SPECS))}"
+                if GWAS_QCOVAR_SPECS
+                else ""
             ),
         shell:
             """
@@ -253,11 +298,12 @@ if GWAS_ACTIVE:
                 --pheno {input.pheno} \
                 --mpheno "{params.mpheno}" \
                 --npc {params.npc} \
-                {params.pheno_filter_flag} \
+                {params.pheno_filter_flags} \
                 --iid-col "{params.iid_col}" \
                 --fid-col "{params.fid_col}" \
                 {params.eigenvec_flag} \
-                {params.qcovar_flag} \
+                {params.covar_filter_flags} \
+                {params.qcovar_spec_flag} \
                 --gwas-keep {input.gwas_keep} \
                 --prs-keep {input.prs_keep} \
                 --gwas-pheno {output.gwas_pheno} \
@@ -614,12 +660,12 @@ if GWAS_ACTIVE:
                 method=TRACTOR_METHOD,
                 covar_flag=(
                     lambda w, input: (
-                        '--covarcollist "$(paste -sd, '
+                        '--covarcollist "$(if [ -s '
                         + str(input.covar_columns)
-                        + ')"'
+                        + ' ]; then paste -sd, '
+                        + str(input.covar_columns)
+                        + '; else echo none; fi)"'
                     )
-                    if GWAS_HAS_COVAR
-                    else ""
                 ),
             shell:
                 """

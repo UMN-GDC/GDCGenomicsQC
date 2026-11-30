@@ -610,6 +610,11 @@ gwas:
       nullable: true
       default: null
       description: Phenotype row filter(s), e.g. "session_id==ses-00A".
+    covar_filter:
+      type: any
+      nullable: true
+      default: null
+      description: Covariate row filter(s) applied to every qcovar file.
     iid_col:
       type: str
       default: "IID"
@@ -619,10 +624,13 @@ gwas:
       default: "FID"
       description: FID column name in phenotype/covariate files.
     qcovar:
-      type: str
+      type: any
       nullable: true
       default: null
-      description: Optional quantitative covariate file (FID IID ...); used together with the PCs.
+      description: |
+        Optional quantitative covariate file(s). A string uses all non-ID
+        columns. A list may contain paths or mappings with "file", optional
+        "columns", and optional "filters" keys; used together with the PCs.
     eigenvec:
       type: str
       nullable: true
