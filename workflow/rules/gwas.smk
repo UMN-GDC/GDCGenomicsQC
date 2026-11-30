@@ -466,6 +466,8 @@ if GWAS_ACTIVE:
                     --output {output.sumstats}
                 """
 
+    if "tractor" in GWAS_METHODS:
+
         rule extractGwasTracts:
             log:
                 OUT_DIR / "logs" / "extractGwasTracts_{subset}_{CHR}.log",

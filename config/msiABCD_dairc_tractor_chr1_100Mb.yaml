@@ -46,5 +46,5 @@ gwas:
     num_ancestries: 4
     method: "linear"
     dir: "02-localAncestry"
-    vcf_pattern: "chr1.100Mb.phased.vcf.gz"
-    msp_pattern: "chr1.100Mb.lai.msp.tsv"
+    vcf_pattern: "chr{CHR}.100Mb.phased.vcf.gz"
+    msp_pattern: "chr{CHR}.100Mb.lai.msp.tsv"
