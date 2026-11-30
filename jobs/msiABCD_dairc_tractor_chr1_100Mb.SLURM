@@ -39,5 +39,5 @@ if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
 fi
 
 gdcgenomicsqc run_gwas \
-  --configfile "/users/4/coffm049/software/GDCGenomicsQC/config/msiABCD_dairc_tractor_chr1_100Mb.yaml" --dry-run #\
+  --configfile "/users/4/coffm049/software/GDCGenomicsQC/config/msiABCD_dairc_tractor_chr1_100Mb.yaml" # --dry-run #\
   # --rerun-incomplete
