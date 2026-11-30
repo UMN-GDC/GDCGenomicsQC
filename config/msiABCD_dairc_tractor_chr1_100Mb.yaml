@@ -33,17 +33,17 @@ gwas:
   mpheno: "mr_y_smri__vol__aseg__whb_sum"
   methods: ["tractor"]
   subsets: ["full"]
+  output_dir: "04-gwas-tractor-chr1-100Mb"
   pheno_filter: "session_id==ses-00A"
   iid_col: "participant_id"
   fid_col: "ab_g_stc__design_id__fam"
-  eigenvec: "/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed/full/internal_pca_plink2.eigenvec"
-  npc: 10
+  npc: 0
   qcovar: null
   prs:
     enabled: false
   tractor:
     num_ancestries: 4
     method: "linear"
-    dir: "/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed/02-localAncestry"
+    dir: "02-localAncestry"
     vcf_pattern: "chr1.100Mb.phased.vcf.gz"
     msp_pattern: "chr1.100Mb.lai.msp.tsv"
