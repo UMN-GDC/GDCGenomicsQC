@@ -16,15 +16,26 @@ RFMIX_DIR="$OUT_DIR/02-localAncestry"
 TRACTOR_VCF="$RFMIX_DIR/chr1.100Mb.phased.vcf.gz"
 TRACTOR_MSP="$RFMIX_DIR/chr1.100Mb.lai.msp.tsv"
 PHENO="/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/Imaging/mr_y_smri__vol__aseg.tsv"
+BED_PREFIX="f1.b38_1"
+BED="$OUT_DIR/full/$BED_PREFIX.bed"
+BIM="$OUT_DIR/full/$BED_PREFIX.bim"
+FAM="$OUT_DIR/full/$BED_PREFIX.fam"
+PGEN="$OUT_DIR/full/$BED_PREFIX.pgen"
+PVAR="$OUT_DIR/full/$BED_PREFIX.pvar"
+LIFTED_PVAR="$OUT_DIR/full/$BED_PREFIX.lifted.pvar"
+PSAM="$OUT_DIR/full/$BED_PREFIX.psam"
 
 [ -s "$PHENO" ] || { echo "Missing phenotype file: $PHENO" >&2; exit 1; }
 [ -s "$TRACTOR_VCF" ] || { echo "Missing TRACTOR VCF: $TRACTOR_VCF" >&2; exit 1; }
 [ -s "$TRACTOR_MSP" ] || { echo "Missing TRACTOR MSP: $TRACTOR_MSP" >&2; exit 1; }
 
-if [ ! -s "$OUT_DIR/full/f1.b38.bed" ] || [ ! -s "$OUT_DIR/full/f1.b38.bim" ] || [ ! -s "$OUT_DIR/full/f1.b38.fam" ]; then
-    [ -s "$OUT_DIR/full/f1.b38.pgen" ] || { echo "Missing genotype backbone: $OUT_DIR/full/f1.b38.pgen" >&2; exit 1; }
-    [ -s "$OUT_DIR/full/f1.b38.pvar" ] || { echo "Missing genotype backbone: $OUT_DIR/full/f1.b38.pvar" >&2; exit 1; }
-    [ -s "$OUT_DIR/full/f1.b38.psam" ] || { echo "Missing genotype backbone: $OUT_DIR/full/f1.b38.psam" >&2; exit 1; }
+if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
+    [ -s "$PGEN" ] || { echo "Missing genotype backbone: $PGEN" >&2; exit 1; }
+    [ -s "$LIFTED_PVAR" ] || { echo "Missing genotype backbone: $LIFTED_PVAR" >&2; exit 1; }
+    [ -s "$PSAM" ] || { echo "Missing genotype backbone: $PSAM" >&2; exit 1; }
+    if [ ! -e "$PVAR" ] && [ ! -L "$PVAR" ]; then
+        ln -s "$(basename "$LIFTED_PVAR")" "$PVAR"
+    fi
 fi
 
 gdcgenomicsqc run_gwas \

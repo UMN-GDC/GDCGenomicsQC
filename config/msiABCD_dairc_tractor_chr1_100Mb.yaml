@@ -33,6 +33,7 @@ gwas:
   mpheno: "mr_y_smri__vol__aseg__whb_sum"
   methods: ["tractor"]
   subsets: ["full"]
+  bed_prefix: "f1.b38_1"
   output_dir: "04-gwas-tractor-chr1-100Mb"
   pheno_filter: "session_id==ses-00A"
   iid_col: "participant_id"
