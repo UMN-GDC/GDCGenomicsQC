@@ -93,6 +93,13 @@ rule runPlink2ApproximatePca:
     params:
         input_prefix=lambda wildcards, input: input.pgen[:-5],
         npc=config.get("internalPCA", {}).get("npc", 20),
+        maf=config.get("internalPCA", {}).get(
+            "maf", config.get("pca_min_maf", 0.05)
+        ),
+        indep_pairwise=config.get("internalPCA", {}).get(
+            "indep_pairwise", "200 50 0.05"
+        ),
+        max_variants=config.get("internalPCA", {}).get("max_variants", 150000),
         tmpdir=temp(
             directory(OUT_DIR / "{subset}" / "intermediates" / "plink2_pca_tmp")
         ),
@@ -108,13 +115,45 @@ rule runPlink2ApproximatePca:
         mkdir -p "$(dirname {output.eigenvec})"
         mkdir -p {params.tmpdir}
 
-        plink2 --pfile {params.input_prefix} --make-bed --out {params.tmpdir}/unrelated
+        PCA_IN_PREFIX="{params.input_prefix}"
+        PCA_TMP_PREFIX="{params.tmpdir}/unrelated"
+        MAF_ARG=""
+        if [ -n "{params.maf}" ] && [ "{params.maf}" != "None" ]; then
+            MAF_ARG="--maf {params.maf}"
+        fi
+
+        plink2 --pfile "$PCA_IN_PREFIX" $MAF_ARG \
+            --make-pgen --out "$PCA_TMP_PREFIX.maf" --threads {threads}
+        PCA_IN_PREFIX="$PCA_TMP_PREFIX.maf"
+
+        if [ -n "{params.indep_pairwise}" ] && [ "{params.indep_pairwise}" != "None" ]; then
+            plink2 --pfile "$PCA_IN_PREFIX" \
+                --indep-pairwise {params.indep_pairwise} \
+                --out "$PCA_TMP_PREFIX.indep" --threads {threads}
+            plink2 --pfile "$PCA_IN_PREFIX" \
+                --extract "$PCA_TMP_PREFIX.indep.prune.in" \
+                --make-pgen --out "$PCA_TMP_PREFIX.ldpruned" --threads {threads}
+            PCA_IN_PREFIX="$PCA_TMP_PREFIX.ldpruned"
+        fi
+
+        VARIANT_COUNT=$(wc -l < "${{PCA_IN_PREFIX}}.pvar")
+        echo "PCA candidate variants: $VARIANT_COUNT"
+        if [ -n "{params.max_variants}" ] && [ "{params.max_variants}" != "None" ] && [ "$VARIANT_COUNT" -gt "{params.max_variants}" ]; then
+            echo "Thinning PCA input from $VARIANT_COUNT to {params.max_variants} variants"
+            plink2 --pfile "$PCA_IN_PREFIX" \
+                --thin-count {params.max_variants} \
+                --make-pgen --out "$PCA_TMP_PREFIX.thinned" --threads {threads}
+            PCA_IN_PREFIX="$PCA_TMP_PREFIX.thinned"
+        fi
+
+        plink2 --pfile "$PCA_IN_PREFIX" \
+            --make-bed --out "$PCA_TMP_PREFIX" --threads {threads}
 
         PCA_OUT_PREFIX="{output.eigenvec}"
         PCA_OUT_PREFIX="${{PCA_OUT_PREFIX%.eigenvec}}"
-        plink2 --bfile {params.tmpdir}/unrelated \
+        plink2 --bfile "$PCA_TMP_PREFIX" \
             --pca approx {params.npc} \
-            --out $PCA_OUT_PREFIX
+            --out "$PCA_OUT_PREFIX" --threads {threads}
 
         echo "PLINK2 approx PCA completed"
         """

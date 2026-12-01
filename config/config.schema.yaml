@@ -241,6 +241,21 @@ internalPCA:
       type: int
       default: 20
       description: Number of principal components to compute
+    maf:
+      type: float
+      nullable: true
+      default: 0.05
+      description: MAF filter applied to the internal PLINK2 PCA input. Set null to disable.
+    indep_pairwise:
+      type: str
+      nullable: true
+      default: "200 50 0.05"
+      description: Extra LD pruning for internal PLINK2 PCA input (window step r2). Set null to disable.
+    max_variants:
+      type: int
+      nullable: true
+      default: 150000
+      description: Maximum variants kept for internal PLINK2 PCA after MAF/LD pruning. Set null to disable.
     color_by:
       type: str
       nullable: true

@@ -78,7 +78,12 @@ internalPCA:
     
     # Number of PCs for plink2 method
     npc: 20
-    
+
+    # PCA-specific filters for imputed/large cohorts. Harsh defaults keep approx PCA tractable.
+    maf: 0.05
+    indep_pairwise: "200 50 0.05"
+    max_variants: 150000
+
     # Generate PCA plots
     plot: true
     

@@ -24,6 +24,9 @@ localAncestry:
 internalPCA:
   method: "plink2"
   npc: 20
+  maf: 0.05
+  indep_pairwise: "200 50 0.05"
+  max_variants: 150000
   plot: false
   color_by: null
   phenotype_file: null
