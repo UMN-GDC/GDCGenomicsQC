@@ -38,7 +38,7 @@ gwas:
   pheno_filter: "session_id==ses-00A"
   iid_col: "participant_id"
   fid_col: "ab_g_stc__design_id__fam"
-  npc: 0
+  npc: 10
   qcovar:
     - file: "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/ABCD_general/ab_g_dyn.tsv"
       columns: ["ab_g_dyn__visit_age"]
