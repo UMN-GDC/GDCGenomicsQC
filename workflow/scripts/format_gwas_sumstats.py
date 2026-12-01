@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert GWAS output (PLINK2, GCTA fastGWA, TRACTOR) to PRS-ready sumstats.
+"""Convert GWAS output (PLINK2, GCTA fastGWA, TRACTOR, Tractor-Mix) to PRS-ready sumstats.
 
 Output columns (tab-separated, one header line)::
 
@@ -123,23 +123,80 @@ def convert_tractor(path, out, ancestry):
     return emitted
 
 
+def convert_tractormix(path, out, ancestry, n):
+    suffix = f"anc{ancestry}"
+    emitted = 0
+    seen = set()
+    with open(out, "w") as handle:
+        handle.write("SNP\tCHR\tPOS\tA1\tA2\tBETA\tSE\tP\tN\n")
+        for header, row in rows(path):
+            vals = dict(zip(header, row))
+            snp = clean(vals.get("ID"))
+            chr_ = clean(vals.get("CHR"))
+            pos = clean(vals.get("POS"))
+            ref = clean(vals.get("REF"))
+            alt = clean(vals.get("ALT"))
+            beta = clean(vals.get(f"Eff_{suffix}"))
+            se = clean(vals.get(f"SE_{suffix}"))
+            p = clean(vals.get(f"Pval_{suffix}"))
+            if None in (snp, chr_, ref, alt, beta, se, p) or snp in seen:
+                continue
+            seen.add(snp)
+            handle.write(
+                f"{snp}\t{chr_}\t{pos or '0'}\t{alt}\t{ref}\t{beta}\t{se}\t{p}\t{n}\n"
+            )
+            emitted += 1
+    return emitted
+
+
+def convert_tractormix_joint(path, out, n):
+    emitted = 0
+    seen = set()
+    with open(out, "w") as handle:
+        handle.write("SNP\tCHR\tPOS\tA1\tA2\tBETA\tSE\tP\tN\n")
+        for header, row in rows(path):
+            vals = dict(zip(header, row))
+            snp = clean(vals.get("ID"))
+            chr_ = clean(vals.get("CHR"))
+            pos = clean(vals.get("POS"))
+            ref = clean(vals.get("REF"))
+            alt = clean(vals.get("ALT"))
+            p = clean(vals.get("P"))
+            if None in (snp, chr_, ref, alt, p) or snp in seen:
+                continue
+            seen.add(snp)
+            handle.write(
+                f"{snp}\t{chr_}\t{pos or '0'}\t{alt}\t{ref}\tNA\tNA\t{p}\t{n}\n"
+            )
+            emitted += 1
+    return emitted
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--method", required=True, choices=["plink2", "gcta", "tractor"])
+    parser.add_argument("--method", required=True,
+                        choices=["plink2", "gcta", "tractor", "tractormix", "tractormix_joint"])
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--ancestry", type=int, default=None,
-                        help="Ancestry index for --method tractor")
+                        help="Ancestry index for --method tractor or tractormix")
+    parser.add_argument("--n", default="0", help="Sample size written to the N column")
     args = parser.parse_args()
 
     if args.method == "plink2":
         emitted = convert_plink2(args.input, args.output)
     elif args.method == "gcta":
         emitted = convert_gcta(args.input, args.output)
-    else:
+    elif args.method == "tractor":
         if args.ancestry is None:
             sys.exit("--ancestry is required for --method tractor")
         emitted = convert_tractor(args.input, args.output, args.ancestry)
+    elif args.method == "tractormix":
+        if args.ancestry is None:
+            sys.exit("--ancestry is required for --method tractormix")
+        emitted = convert_tractormix(args.input, args.output, args.ancestry, args.n)
+    else:
+        emitted = convert_tractormix_joint(args.input, args.output, args.n)
 
     if emitted == 0:
         sys.exit(f"No usable variants converted from {args.input}")

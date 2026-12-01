@@ -2,17 +2,25 @@ name: tractor
 channels:
   - conda-forge
   - bioconda
+  - r
   - nodefaults
 dependencies:
   - python>=3.10
   - r-base>=4.3
-  # run_tractor.R
+  - c-compiler
+  - cxx-compiler
+  - make
   - r-optparse
   - r-data.table
   - r-r.utils
   - r-dplyr
   - r-doparallel
   - r-foreach
-  # extract_tracts.py is stdlib-only; git is only needed when rebuilding the
-  # container from source. Tractor scripts themselves are cloned in the .def.
+  - r-matrix
+  - r-abind
+  - r-rcpp
+  - r-rcpparmadillo
+  - r-compquadform
+  - r-iterators
+  - r-gmmat
   - git

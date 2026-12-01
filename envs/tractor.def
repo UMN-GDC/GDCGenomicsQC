@@ -6,10 +6,11 @@ From: mambaorg/micromamba:latest
     ENV_NAME=tractor
     # Pinned upstream commit for reproducible builds (Tractor v1.4.0 line).
     TRACTOR_COMMIT=2860728d22dbf37a816afcf9d41ef42f15facce8
+    TRACTOR_MIX_COMMIT=4adb8f1814d9315ecd7868eb729d52ec0c723719
 
 %environment
     export MAMBA_ROOT_PREFIX=/opt/conda
-    export PATH="/opt/conda/envs/{{ ENV_NAME }}/bin:/opt/Tractor/scripts:$PATH"
+    export PATH="/opt/conda/envs/{{ ENV_NAME }}/bin:/opt/Tractor/scripts:/opt/Tractor-Mix:$PATH"
     export LC_ALL=C.UTF-8
 
 %files
@@ -24,6 +25,10 @@ From: mambaorg/micromamba:latest
     cd /opt/Tractor
     /usr/bin/micromamba run -n {{ ENV_NAME }} git checkout {{ TRACTOR_COMMIT }}
     rm -rf /opt/Tractor/.git
+    /usr/bin/micromamba run -n {{ ENV_NAME }} git clone https://github.com/Atkinson-Lab/Tractor-Mix.git /opt/Tractor-Mix
+    cd /opt/Tractor-Mix
+    /usr/bin/micromamba run -n {{ ENV_NAME }} git checkout {{ TRACTOR_MIX_COMMIT }}
+    rm -rf /opt/Tractor-Mix/.git
 
     rm -f /app/tractor.yml
     /usr/bin/micromamba clean --all -y

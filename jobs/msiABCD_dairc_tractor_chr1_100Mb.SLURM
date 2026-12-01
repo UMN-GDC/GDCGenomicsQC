@@ -29,6 +29,9 @@ CONFIGFILE="/users/4/coffm049/software/GDCGenomicsQC/config/msiABCD_dairc_tracto
 [ -s "$PHENO" ] || { echo "Missing phenotype file: $PHENO" >&2; exit 1; }
 [ -s "$CONFIGFILE" ] || { echo "Missing config file: $CONFIGFILE" >&2; exit 1; }
 grep -Eq '^[[:space:]]*num_ancestries:[[:space:]]*5[[:space:]]*$' "$CONFIGFILE" || { echo "Expected tractor.num_ancestries: 5 in $CONFIGFILE" >&2; exit 1; }
+grep -Eq '^[[:space:]]*run_classic:[[:space:]]*true[[:space:]]*$' "$CONFIGFILE" || { echo "Expected tractor.run_classic: true in $CONFIGFILE" >&2; exit 1; }
+grep -Eq '^[[:space:]]*classic_sample_set:[[:space:]]*.*unrelated' "$CONFIGFILE" || { echo "Expected tractor.classic_sample_set: unrelated in $CONFIGFILE" >&2; exit 1; }
+grep -Eq '^[[:space:]]*run_mix:[[:space:]]*false[[:space:]]*$' "$CONFIGFILE" || { echo "Expected tractor.run_mix: false for this standard TRACTOR run in $CONFIGFILE" >&2; exit 1; }
 [ -s "$TRACTOR_VCF" ] || { echo "Missing TRACTOR VCF: $TRACTOR_VCF" >&2; exit 1; }
 [ -s "$TRACTOR_MSP" ] || { echo "Missing TRACTOR MSP: $TRACTOR_MSP" >&2; exit 1; }
 

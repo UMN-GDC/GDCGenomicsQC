@@ -74,6 +74,8 @@ include: "rules/snpHeritRelated.smk"
 include: "rules/releaseFilter.smk"
 include: "rules/preparePRSInputs.smk"
 include: "rules/gwas.smk"
+include: "rules/gwas_tractor.smk"
+include: "rules/gwas_tractormix.smk"
 include: "rules/prsPipelines.smk"
 
 def _qc_outputs_for_subset(subset):

@@ -50,6 +50,16 @@ gwas:
   tractor:
     num_ancestries: 5
     method: "linear"
+    run_classic: true
+    classic_sample_set: "unrelated"
+    run_mix: false
+    mix_sample_set: "all"
+    mix_method: "linear"
+    mix_grm_cutoff: 0.0
+    mix_grm_ridge: 0.0
+    mix_ac_threshold: 50
+    mix_chunk_size: 2048
+    mix_score_script: "/opt/Tractor-Mix/TractorMix.score.R"
     dir: "02-localAncestry"
     vcf_pattern: "chr{CHR}.100Mb.phased.vcf.gz"
     msp_pattern: "chr{CHR}.100Mb.lai.msp.tsv"

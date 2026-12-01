@@ -87,13 +87,31 @@ TRACTOR_METHOD = TRACTOR_CONFIG.get("method", "linear")
 TRACTOR_VCF_PATTERN = TRACTOR_CONFIG.get("vcf_pattern", "chr{CHR}.phased.vcf.gz")
 TRACTOR_MSP_PATTERN = TRACTOR_CONFIG.get("msp_pattern", "chr{CHR}.lai.msp.tsv")
 TRACTOR_DIR = TRACTOR_CONFIG.get("dir", "02-localAncestry")
-
-GWAS_PLINK2_CONTAINER = "docker://gfanz/plink2:latest"
-ANC_NREPORT_CONTAINER = "oras://ghcr.io/coffm049/gdcgenomicsqc/ancnreport:latest"
-# Override with gwas.tractor_container to use a local SIF while developing.
-GWAS_TRACTOR_CONTAINER = GWAS_CONFIG.get("tractor_container") or (
-    "oras://ghcr.io/coffm049/gdcgenomicsqc/tractor:latest"
+TRACTOR_RUN_CLASSIC = bool(TRACTOR_CONFIG.get("run_classic", True))
+TRACTOR_CLASSIC_SAMPLE_SET = str(TRACTOR_CONFIG.get("classic_sample_set", "all")).lower()
+TRACTOR_CLASSIC_UNRELATED = TRACTOR_RUN_CLASSIC and TRACTOR_CLASSIC_SAMPLE_SET == "unrelated"
+TRACTOR_UNRELATED_IDS = TRACTOR_CONFIG.get("unrelated_ids", None)
+TRACTOR_RUN_MIX = bool(TRACTOR_CONFIG.get("run_mix", False))
+TRACTOR_MIX_SAMPLE_SET = str(TRACTOR_CONFIG.get("mix_sample_set", "all")).lower()
+TRACTOR_MIX_METHOD = str(TRACTOR_CONFIG.get("mix_method", "linear")).lower()
+TRACTOR_MIX_GRM_PREFIX = TRACTOR_CONFIG.get("grm_prefix", None)
+TRACTOR_MIX_GRM_CUTOFF = float(TRACTOR_CONFIG.get("mix_grm_cutoff", 0.0))
+TRACTOR_MIX_GRM_RIDGE = float(TRACTOR_CONFIG.get("mix_grm_ridge", 0.0))
+TRACTOR_MIX_AC_THRESHOLD = int(TRACTOR_CONFIG.get("mix_ac_threshold", 50))
+TRACTOR_MIX_CHUNK_SIZE = int(TRACTOR_CONFIG.get("mix_chunk_size", 2048))
+TRACTOR_MIX_SCORE_SCRIPT = TRACTOR_CONFIG.get(
+    "mix_score_script", "/opt/Tractor-Mix/TractorMix.score.R"
 )
+TRACTOR_CLASSIC_SUFFIX = ".unrelated" if TRACTOR_CLASSIC_UNRELATED else ""
+
+CONTAINER_PLINK2 = config.get("containers", {}).get(
+    "plink2", "docker://gfanz/plink2:latest"
+)
+CONTAINER_ANCNREPORT = config.get("containers", {}).get(
+    "ancnreport", "oras://ghcr.io/coffm049/gdcgenomicsqc/ancnreport:latest"
+)
+GWAS_PLINK2_CONTAINER = CONTAINER_PLINK2
+ANC_NREPORT_CONTAINER = CONTAINER_ANCNREPORT
 
 if GWAS_ACTIVE:
     valid_methods = {"standard", "fastgwa", "gcta_mlma", "tractor"}
@@ -109,6 +127,17 @@ if GWAS_ACTIVE:
             "gwas.methods includes 'tractor' but no local ancestry output is available"
             " (set ancestry.model to rfmix/gnomix)"
         )
+    if "tractor" in GWAS_METHODS:
+        if not TRACTOR_RUN_CLASSIC and not TRACTOR_RUN_MIX:
+            raise ValueError("gwas.tractor must enable run_classic or run_mix")
+        if TRACTOR_CLASSIC_SAMPLE_SET not in {"all", "unrelated"}:
+            raise ValueError(
+                "gwas.tractor.classic_sample_set must be 'all' or 'unrelated'"
+            )
+        if TRACTOR_MIX_SAMPLE_SET != "all":
+            raise ValueError("gwas.tractor.mix_sample_set must be 'all'")
+        if TRACTOR_MIX_METHOD not in {"linear", "logistic"}:
+            raise ValueError("gwas.tractor.mix_method must be 'linear' or 'logistic'")
     if GWAS_PR_ENABLED and GWAS_PR_TARGET_SUBSET != GWAS_PR_SOURCE_SUBSET:
         raise ValueError(
             "gwas.prs.target_subset must equal gwas.prs.source_subset;"
@@ -168,7 +197,11 @@ def _gwas_method_sumstats(subset, method, ancestry=None):
     if method == "gcta_mlma":
         return base / "gcta_mlma.sumstats.tsv"
     if method == "tractor":
-        return base / f"tractor.anc{ancestry}.sumstats.tsv"
+        return base / f"tractor{TRACTOR_CLASSIC_SUFFIX}.anc{ancestry}.sumstats.tsv"
+    if method == "tractormix":
+        return base / f"tractormix.anc{ancestry}.sumstats.tsv"
+    if method == "tractormix_joint":
+        return base / "tractormix.joint.sumstats.tsv"
     raise ValueError(method)
 
 
@@ -176,10 +209,17 @@ def _gwas_outputs_for_subset(subset):
     outs = []
     for method in GWAS_METHODS:
         if method == "tractor":
-            outs.extend(
-                _gwas_outdir(subset) / f"tractor.anc{i}.sumstats.tsv"
-                for i in range(TRACTOR_NUM_ANCS)
-            )
+            if TRACTOR_RUN_CLASSIC:
+                outs.extend(
+                    _gwas_method_sumstats(subset, "tractor", i)
+                    for i in range(TRACTOR_NUM_ANCS)
+                )
+            if TRACTOR_RUN_MIX:
+                outs.extend(
+                    _gwas_method_sumstats(subset, "tractormix", i)
+                    for i in range(TRACTOR_NUM_ANCS)
+                )
+                outs.append(_gwas_method_sumstats(subset, "tractormix_joint"))
         else:
             outs.append(_gwas_method_sumstats(subset, method))
     return outs
@@ -510,181 +550,6 @@ if GWAS_ACTIVE:
                     --method gcta \
                     --input {output.assoc} \
                     --output {output.sumstats}
-                """
-
-    if "tractor" in GWAS_METHODS:
-
-        rule extractGwasTracts:
-            log:
-                OUT_DIR / "logs" / "extractGwasTracts_{subset}_{CHR}.log",
-            container:
-                GWAS_TRACTOR_CONTAINER,
-            conda:
-                "../../envs/tractor.yml",
-            threads: 4,
-            resources:
-                nodes=1,
-                mem_mb=16000,
-                runtime=720,
-            wildcard_constraints:
-                CHR=CHR_REGEX,
-            input:
-                vcf=lambda w: _tractor_input(TRACTOR_VCF_PATTERN, w),
-                msp=lambda w: _tractor_input(TRACTOR_MSP_PATTERN, w),
-            output:
-                dosage=expand(
-                    _gwas_outdir("{subset}")
-                    / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.dosage.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                    CHR=["{CHR}"],
-                ),
-                hapcount=expand(
-                    _gwas_outdir("{subset}")
-                    / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.hapcount.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                    CHR=["{CHR}"],
-                ),
-            params:
-                num_ancs=TRACTOR_NUM_ANCS,
-                out_dir=lambda w: _gwas_outdir(w.subset) / "tractor",
-                subset="{subset}",
-            shell:
-                """
-                python /opt/Tractor/scripts/extract_tracts.py \
-                    --vcf {input.vcf} \
-                    --msp {input.msp} \
-                    --num-ancs {params.num_ancs} \
-                    --output-dir {params.out_dir}
-                """
-
-        rule mergeGwasTracts:
-            log:
-                OUT_DIR / "logs" / "mergeGwasTracts_{subset}.log",
-            container:
-                GWAS_TRACTOR_CONTAINER,
-            conda:
-                "../../envs/tractor.yml",
-            threads: 1,
-            resources:
-                nodes=1,
-                mem_mb=8000,
-                runtime=60,
-            input:
-                dosage=expand(
-                    _gwas_outdir("{subset}")
-                    / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.dosage.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                    CHR=LOCAL_ANCESTRY_CHROMOSOMES,
-                ),
-                hapcount=expand(
-                    _gwas_outdir("{subset}")
-                    / "tractor"
-                    / f"{_TRACTOR_PREFIX_TEMPLATE}.anc{{anc}}.hapcount.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                    CHR=LOCAL_ANCESTRY_CHROMOSOMES,
-                ),
-            output:
-                dosage=expand(
-                    _gwas_outdir("{subset}") / "tractor" / "merged" / "all.anc{anc}.dosage.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                ),
-                hapcount=expand(
-                    _gwas_outdir("{subset}") / "tractor" / "merged" / "all.anc{anc}.hapcount.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                ),
-            params:
-                num_ancs=TRACTOR_NUM_ANCS,
-                src_dir=lambda w: _gwas_outdir(w.subset) / "tractor",
-                out_dir=lambda w: _gwas_outdir(w.subset) / "tractor" / "merged",
-            shell:
-                """
-                mkdir -p {params.out_dir}
-                for anc in $(seq 0 $(({params.num_ancs} - 1))); do
-                    awk 'FNR == 1 && NR != 1 {{next}} {{print}}' \
-                        {params.src_dir}/*.anc${{anc}}.dosage.txt \
-                        > {params.out_dir}/all.anc${{anc}}.dosage.txt
-                    awk 'FNR == 1 && NR != 1 {{next}} {{print}}' \
-                        {params.src_dir}/*.anc${{anc}}.hapcount.txt \
-                        > {params.out_dir}/all.anc${{anc}}.hapcount.txt
-                done
-                """
-
-        rule runTractor:
-            log:
-                OUT_DIR / "logs" / "runTractor_{subset}.log",
-            container:
-                GWAS_TRACTOR_CONTAINER,
-            conda:
-                "../../envs/tractor.yml",
-            threads: 8,
-            resources:
-                nodes=1,
-                mem_mb=32000,
-                runtime=1440,
-            input:
-                dosage=expand(
-                    _gwas_outdir("{subset}") / "tractor" / "merged" / "all.anc{anc}.dosage.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                ),
-                hapcount=expand(
-                    _gwas_outdir("{subset}") / "tractor" / "merged" / "all.anc{anc}.hapcount.txt",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                ),
-                pheno=_gwas_outdir("{subset}") / "tractor_pheno.tsv",
-                covar_columns=_gwas_outdir("{subset}") / "gwas_covar.tsv.columns",
-            output:
-                raw=_gwas_outdir("{subset}") / "tractor.raw.tsv",
-                sumstats=expand(
-                    _gwas_outdir("{subset}") / "tractor.anc{anc}.sumstats.tsv",
-                    anc=range(TRACTOR_NUM_ANCS),
-                    subset=["{subset}"],
-                ),
-            params:
-                hapdose=lambda w: str(_gwas_outdir(w.subset) / "tractor" / "merged" / "all"),
-                out_prefix=lambda w: str(_gwas_outdir(w.subset) / "tractor.raw"),
-                sumstats_prefix=lambda w: str(
-                    _gwas_outdir(w.subset) / "tractor.anc"
-                ),
-                num_ancs=TRACTOR_NUM_ANCS,
-                method=TRACTOR_METHOD,
-                covar_flag=(
-                    lambda w, input: (
-                        '--covarcollist "$(if [ -s '
-                        + str(input.covar_columns)
-                        + ' ]; then paste -sd, '
-                        + str(input.covar_columns)
-                        + '; else echo none; fi)"'
-                    )
-                ),
-            shell:
-                """
-                Rscript /opt/Tractor/scripts/run_tractor.R \
-                    --hapdose {params.hapdose} \
-                    --phenofile {input.pheno} \
-                    --sampleidcol IID \
-                    --phenocol PHENO \
-                    --method {params.method} \
-                    --nthreads {threads} \
-                    {params.covar_flag} \
-                    --output {output.raw}
-                for anc in $(seq 0 $(({params.num_ancs} - 1))); do
-                    python {SCRIPTS_DIR}/format_gwas_sumstats.py \
-                        --method tractor \
-                        --ancestry ${{anc}} \
-                        --input {output.raw} \
-                        --output {params.sumstats_prefix}${{anc}}.sumstats.tsv
-                done
                 """
 
     if GWAS_PR_ENABLED:

@@ -45,6 +45,24 @@ local-storage-prefix:
   description: |
     Path for Snakemake's local storage cache.
 
+containers:
+  type: dict
+  default: {}
+  description: Container images used by per-rule container directives.
+  schema:
+    plink2:
+      type: str
+      default: "docker://gfanz/plink2:latest"
+    ancnreport:
+      type: str
+      default: "oras://ghcr.io/coffm049/gdcgenomicsqc/ancnreport:latest"
+    tractor:
+      type: str
+      default: "oras://ghcr.io/coffm049/gdcgenomicsqc/tractor:latest"
+    predlmmace:
+      type: str
+      default: "oras://ghcr.io/coffm049/gdcgenomicsqc/predlmmace:latest"
+
 chromosomes:
   type: list
   required: true
@@ -704,6 +722,59 @@ gwas:
           default: "linear"
           enum: ["linear", "logistic"]
           description: TRACTOR regression model.
+        run_classic:
+          type: bool
+          default: true
+          description: Run classic TRACTOR regression.
+        classic_sample_set:
+          type: str
+          default: "all"
+          enum: ["all", "unrelated"]
+          description: Sample set for classic TRACTOR; use unrelated for classic Tractor and run_mix for related samples.
+        unrelated_ids:
+          type: str
+          nullable: true
+          default: null
+          description: Optional FID/IID keep file for unrelated classic TRACTOR samples.
+        run_mix:
+          type: bool
+          default: false
+          description: Run Tractor-Mix mixed model with GRM.
+        mix_sample_set:
+          type: str
+          default: "all"
+          enum: ["all"]
+          description: Sample set for Tractor-Mix; mixed model retains related samples.
+        mix_method:
+          type: str
+          default: "linear"
+          enum: ["linear", "logistic"]
+          description: Tractor-Mix null-model family.
+        grm_prefix:
+          type: str
+          nullable: true
+          default: null
+          description: Optional PLINK binary GRM prefix; defaults to OUT_DIR/{subset}/f1.b38.ldpruned.
+        mix_grm_cutoff:
+          type: float
+          default: 0.0
+          description: Set off-diagonal GRM entries below this value to zero for sparse Tractor-Mix.
+        mix_grm_ridge:
+          type: float
+          default: 0.0
+          description: Ridge added to GRM diagonal for numerical stability.
+        mix_ac_threshold:
+          type: int
+          default: 50
+          description: Tractor-Mix minimum ancestry-specific allele count.
+        mix_chunk_size:
+          type: int
+          default: 2048
+          description: Tractor-Mix variants per chunk.
+        mix_score_script:
+          type: str
+          default: "/opt/Tractor-Mix/TractorMix.score.R"
+          description: Tractor-Mix score script in the TRACTOR container.
         dir:
           type: str
           default: "02-localAncestry"
@@ -716,14 +787,6 @@ gwas:
           type: str
           default: "chr{CHR}.lai.msp.tsv"
           description: MSP filename pattern (may include {CHR}).
-    tractor_container:
-      type: str
-      nullable: true
-      default: null
-      description: |
-        Container image used by the TRACTOR rules. Defaults to
-        oras://ghcr.io/coffm049/gdcgenomicsqc/tractor:latest. Set to a
-        file:// URI to use a local SIF while developing.
     prs:
       type: dict
       default: {}

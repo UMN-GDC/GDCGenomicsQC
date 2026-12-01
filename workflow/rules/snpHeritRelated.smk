@@ -12,7 +12,9 @@ SNP_HERIT_RELATED_SUBSET = SNP_HERIT_RELATED_CONFIG.get("subset")
 # Image built from envs/predlmmAce.def (see envs/README.md). Quoted so the
 # oras:// prefix is not mistaken for a path; used together with the conda
 # directive so the cluster can still build envs/predlmmAce.yml directly.
-PREDLMM_ACE_CONTAINER = "oras://ghcr.io/coffm049/gdcgenomicsqc/predlmmace:latest"
+PREDLMM_ACE_CONTAINER = config.get("containers", {}).get(
+    "predlmmace", "oras://ghcr.io/coffm049/gdcgenomicsqc/predlmmace:latest"
+)
 
 if SNP_HERIT_RELATED_CONFIG:
     valid_methods = {"fastgwa", "predlmm_ace"}
