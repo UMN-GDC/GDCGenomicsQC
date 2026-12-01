@@ -108,10 +108,17 @@ if INPUT_IS_PER_CHROMOSOME:
                        --out {output.tempDir}/study_shared_$chr_name
                 echo "{output.tempDir}/study_shared_$chr_name" >> {output.tempDir}/mergelist.txt
             done
-            plink2 --pmerge-list {output.tempDir}/mergelist.txt \
-                   --make-pgen \
-                   --threads {threads} \
-                   --out {output.tempDir}/study_shared
+            if [ "$(wc -l < {output.tempDir}/mergelist.txt)" -eq 1 ]; then
+                SINGLE_PREFIX=$(head -n 1 {output.tempDir}/mergelist.txt)
+                cp "${{SINGLE_PREFIX}}.pgen" {output.tempDir}/study_shared.pgen
+                cp "${{SINGLE_PREFIX}}.pvar" {output.tempDir}/study_shared.pvar
+                cp "${{SINGLE_PREFIX}}.psam" {output.tempDir}/study_shared.psam
+            else
+                plink2 --pmerge-list {output.tempDir}/mergelist.txt \
+                       --make-pgen \
+                       --threads {threads} \
+                       --out {output.tempDir}/study_shared
+            fi
 
             # Apply prune to ref
             plink2 --pfile {output.tempDir}/ref_shared \

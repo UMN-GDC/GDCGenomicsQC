@@ -33,15 +33,24 @@ if INPUT_IS_PER_CHROMOSOME:
             runtime=60,
         params:
             output_prefix=lambda wildcards, output: output.LDpgen[:-5],
+            single_pgen=lambda wildcards, input: input.LDpgen[0] if len(input.LDpgen) == 1 else "",
+            single_pvar=lambda wildcards, input: input.LDpvar[0] if len(input.LDpvar) == 1 else "",
+            single_psam=lambda wildcards, input: input.LDpsam[0] if len(input.LDpsam) == 1 else "",
         shell:
             """
             mkdir -p {output.tempDir}
-            >{output.tempDir}/mergelist.txt
-            for f in {input.LDpgen}; do
-                echo "${{f%.pgen}}" >>{output.tempDir}/mergelist.txt
-            done
-            plink2 --pmerge-list {output.tempDir}/mergelist.txt \
-                --make-pgen \
-                --threads {threads} \
-                --out {params.output_prefix}
+            if [ -n "{params.single_pgen}" ]; then
+                cp {params.single_pgen} {output.LDpgen}
+                cp {params.single_pvar} {output.LDpvar}
+                cp {params.single_psam} {output.LDpsam}
+            else
+                >{output.tempDir}/mergelist.txt
+                for f in {input.LDpgen}; do
+                    echo "${{f%.pgen}}" >>{output.tempDir}/mergelist.txt
+                done
+                plink2 --pmerge-list {output.tempDir}/mergelist.txt \
+                    --make-pgen \
+                    --threads {threads} \
+                    --out {params.output_prefix}
+            fi
             """

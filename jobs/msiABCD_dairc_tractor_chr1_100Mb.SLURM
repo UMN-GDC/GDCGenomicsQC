@@ -24,8 +24,11 @@ PGEN="$OUT_DIR/full/$BED_PREFIX.pgen"
 PVAR="$OUT_DIR/full/$BED_PREFIX.pvar"
 LIFTED_PVAR="$OUT_DIR/full/$BED_PREFIX.lifted.pvar"
 PSAM="$OUT_DIR/full/$BED_PREFIX.psam"
+CONFIGFILE="/users/4/coffm049/software/GDCGenomicsQC/config/msiABCD_dairc_tractor_chr1_100Mb.yaml"
 
 [ -s "$PHENO" ] || { echo "Missing phenotype file: $PHENO" >&2; exit 1; }
+[ -s "$CONFIGFILE" ] || { echo "Missing config file: $CONFIGFILE" >&2; exit 1; }
+grep -Eq '^[[:space:]]*num_ancestries:[[:space:]]*5[[:space:]]*$' "$CONFIGFILE" || { echo "Expected tractor.num_ancestries: 5 in $CONFIGFILE" >&2; exit 1; }
 [ -s "$TRACTOR_VCF" ] || { echo "Missing TRACTOR VCF: $TRACTOR_VCF" >&2; exit 1; }
 [ -s "$TRACTOR_MSP" ] || { echo "Missing TRACTOR MSP: $TRACTOR_MSP" >&2; exit 1; }
 
@@ -39,5 +42,5 @@ if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
 fi
 
 gdcgenomicsqc run_gwas \
-  --configfile "/users/4/coffm049/software/GDCGenomicsQC/config/msiABCD_dairc_tractor_chr1_100Mb.yaml" # --dry-run #\
+  --configfile "$CONFIGFILE" # --dry-run #\
   # --rerun-incomplete

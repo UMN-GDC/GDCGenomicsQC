@@ -48,7 +48,7 @@ gwas:
   prs:
     enabled: false
   tractor:
-    num_ancestries: 4
+    num_ancestries: 5
     method: "linear"
     dir: "02-localAncestry"
     vcf_pattern: "chr{CHR}.100Mb.phased.vcf.gz"
