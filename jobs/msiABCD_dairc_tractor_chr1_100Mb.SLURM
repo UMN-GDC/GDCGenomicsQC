@@ -2,7 +2,7 @@
 #SBATCH --job-name=dairc_tractor_chr1_100Mb
 #SBATCH --output=dairc_tractor_chr1_100Mb_%j.log
 #SBATCH --mem=16G
-#SBATCH --time=12:00:00
+#SBATCH --time=72:00:00
 
 set -euo pipefail
 
