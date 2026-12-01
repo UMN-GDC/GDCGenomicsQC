@@ -133,7 +133,11 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                 pheno=_gwas_outdir("{subset}") / "tractor_pheno.unrelated.tsv",
             shell:
                 """
-                awk 'NR == FNR {{ if (NF >= 2) {{ keep[$1] = 1; keep[$2] = 1 }} else {{ keep[$1] = 1 }}; next }}
+                awk 'NR == FNR {{
+                        if (FNR == 1 && $1 ~ /^#/) next
+                        if (NF >= 2) {{ keep[$1] = 1; keep[$2] = 1 }} else {{ keep[$1] = 1 }}
+                        next
+                    }}
                     FNR == 1 || ($2 in keep) || ($1 in keep)' \
                     {input.ids} {input.pheno} > {output.pheno}
                 """

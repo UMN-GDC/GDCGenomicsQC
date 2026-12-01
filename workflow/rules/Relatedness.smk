@@ -48,7 +48,7 @@ rule checkRelatednessExtractUnrelated:
             mv {params.output_prefix}_grm.grm.bin {output.grm}
             mv {params.output_prefix}_grm.grm.id {output.grmid}
             mv {params.output_prefix}_grm.grm.N.bin {output.grmN}
-            awk -v cutoff={params.cutoff} '$5 < cutoff {{print $1, $2}}' {params.output_prefix}_grm.king.cutoff.in.id | head -n -1 >{output.unrels}
+            cp {params.output_prefix}_grm.king.cutoff.in.id {output.unrels}
             plink2 --pfile {params.input_prefix} --keep {output.unrels} --make-pgen --out {params.output_prefix}
 
         elif [[ "{params.method}" == "primus" || "{params.method}" == "2" ]]; then

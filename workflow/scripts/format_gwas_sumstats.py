@@ -199,7 +199,15 @@ def main():
         emitted = convert_tractormix_joint(args.input, args.output, args.n)
 
     if emitted == 0:
-        sys.exit(f"No usable variants converted from {args.input}")
+        label = (
+            f"ancestry {args.ancestry}"
+            if args.ancestry is not None
+            else "joint model"
+        )
+        sys.exit(
+            f"No usable variants converted for {label} from {args.input}; "
+            "check that the MSP ancestry exists and has nonzero hapcounts"
+        )
     print(f"Wrote {emitted} variants to {args.output}")
 
 
