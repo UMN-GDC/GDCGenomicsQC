@@ -77,6 +77,9 @@ rule runPlink2ApproximatePca:
     output:
         eigenvec=OUT_DIR / "{subset}" / "internal_pca_plink2.eigenvec",
         eigenval=OUT_DIR / "{subset}" / "internal_pca_plink2.eigenval",
+        tmpdir=temp(
+            directory(OUT_DIR / "{subset}" / "intermediates" / "plink2_pca_tmp")
+        ),
     log:
         OUT_DIR / "logs" / "runPlink2ApproximatePca_{subset}.log",
     conda:
@@ -100,9 +103,6 @@ rule runPlink2ApproximatePca:
             "indep_pairwise", "200 50 0.05"
         ),
         max_variants=config.get("internalPCA", {}).get("max_variants", 150000),
-        tmpdir=temp(
-            directory(OUT_DIR / "{subset}" / "intermediates" / "plink2_pca_tmp")
-        ),
     shell:
         """
         if [[ "{INTERNAL_PCA_METHOD}" != "plink2" && "{INTERNAL_PCA_METHOD}" != "both" ]]; then
@@ -113,10 +113,10 @@ rule runPlink2ApproximatePca:
         echo "Running PLINK2 approx PCA on unrelated samples"
 
         mkdir -p "$(dirname {output.eigenvec})"
-        mkdir -p {params.tmpdir}
+        mkdir -p {output.tmpdir}
 
         PCA_IN_PREFIX="{params.input_prefix}"
-        PCA_TMP_PREFIX="{params.tmpdir}/unrelated"
+        PCA_TMP_PREFIX="{output.tmpdir}/unrelated"
         MAF_ARG=""
         if [ -n "{params.maf}" ] && [ "{params.maf}" != "None" ]; then
             MAF_ARG="--maf {params.maf}"
