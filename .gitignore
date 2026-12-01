@@ -15,6 +15,7 @@ test.log
 .opencode/
 openspec/
 
+*/_pycache_/*
 */.wget-hsts
 */_build/*
 !docs/images/*.svg
