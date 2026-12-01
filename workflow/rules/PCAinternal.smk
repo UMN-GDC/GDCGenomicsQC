@@ -30,7 +30,7 @@ rule runPcairInternalPca:
     resources:
         nodes=1,
         mem_mb=32000,
-        runtime=2880,
+        runtime=1440,
     params:
         out_dir=OUT_DIR / "{subset}",
         input_prefix=lambda wildcards, input: input.pgen[:-4],
@@ -92,7 +92,7 @@ rule runPlink2ApproximatePca:
     resources:
         nodes=1,
         mem_mb=32000,
-        runtime=1440,
+        runtime=1040,
     params:
         input_prefix=lambda wildcards, input: input.pgen[:-5],
         npc=config.get("internalPCA", {}).get("npc", 20),

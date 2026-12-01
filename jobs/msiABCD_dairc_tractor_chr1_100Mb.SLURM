@@ -45,5 +45,5 @@ if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
 fi
 
 gdcgenomicsqc run_gwas \
-  --configfile "$CONFIGFILE" # --dry-run #\
+  --configfile "$CONFIGFILE" --rerun-incomplete #--unlock # --dry-run #\
   # --rerun-incomplete

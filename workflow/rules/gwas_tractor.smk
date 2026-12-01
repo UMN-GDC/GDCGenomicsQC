@@ -155,7 +155,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
             resources:
                 nodes=1,
                 mem_mb=32000,
-                runtime=1440,
+                runtime=1040,
             input:
                 dosage=expand(
                     _gwas_outdir("{subset}") / "tractor" / "merged" / "all.anc{anc}.dosage.txt",
