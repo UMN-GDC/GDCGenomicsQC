@@ -256,3 +256,29 @@ rule compressAndIndexVcf:
         bcftools index -f {params.out_dir}/chr{wildcards.CHR}.phased.vcf.gz
         bcftools index -t -f {params.out_dir}/chr{wildcards.CHR}.phased.vcf.gz
         """
+
+
+rule make100MbPhasedVcf:
+    log:
+        OUT_DIR / "logs" / "make100MbPhasedVcf_{CHR}.log",
+    container: "oras://ghcr.io/coffm049/gdcgenomicsqc/ancnreport:latest"
+    conda: "../../envs/rfmix.yml"
+    envmodules: *([config.get("bcftools_module")] if config.get("bcftools_module") else [])
+    threads: 1
+    resources:
+        nodes=1,
+        mem_mb=8000,
+        runtime=30,
+    input:
+        vcf=OUT_DIR / "02-localAncestry" / "chr{CHR}.phased.vcf.gz",
+        csi=OUT_DIR / "02-localAncestry" / "chr{CHR}.phased.vcf.gz.csi",
+    output:
+        vcf=OUT_DIR / "02-localAncestry" / "chr{CHR}.100Mb.phased.vcf.gz",
+        csi=OUT_DIR / "02-localAncestry" / "chr{CHR}.100Mb.phased.vcf.gz.csi",
+    params:
+        region=lambda w: f"{w.CHR}:1-100000000",
+    shell:
+        """
+        bcftools view -r {params.region} -Oz -o {output.vcf} {input.vcf}
+        bcftools index -f {output.vcf}
+        """

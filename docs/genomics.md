@@ -304,6 +304,15 @@ generate it with RFMix instead of requiring a pre-existing file.
 The job script `jobs/msiABCD_dairc_tractor_chr1_100Mb.SLURM` runs
 `gdcgenomicsqc run_gwas` with `--rerun-incomplete --forceall`.
 Tractor-Mix (`run_mix: true`) is implemented but disabled in the standard job.
+`make100MbPhasedVcf` creates `chrN.100Mb.phased.vcf.gz` from the phased VCF.
+
+A one-shot 100 Mb TRACTOR + SNP heritability job is provided as
+`jobs/msiABCD_dairc_tractor_snpHerit_chr1_100Mb.SLURM` with
+`config/msiABCD_dairc_tractor_snpHerit_chr1_100Mb.yaml`. It runs
+`gdcgenomicsqc run_gwas run_snpHerit --rerun-incomplete --forceall`, uses 10 PCs,
+uses KING-unrelated samples for both TRACTOR and `snpHerit`, keeps phasing/RFMix
+on the full phased sample set, applies the same phenotype and covariates to both,
+and sets `snpHerit.method: "AdjHE-RE"`.
 
 ## File Naming Conventions
 

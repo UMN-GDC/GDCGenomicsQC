@@ -1,0 +1,95 @@
+INPUT: "/spaces/regulated/abcd-ref-data/dairc/concat/genetics/genotype_microarray/imputed/chr{CHR}_dose.vcf.gz"
+OUT_DIR: "/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed"
+REF: "/projects/standard/gdc/public/Ref"
+build: "GRCh38"
+local-storage-prefix: "/scratch.global/coffm049/tmp"
+conda-frontend: "mamba"
+chromosomes: [1]
+
+ancestry:
+  threshold: 0.8
+  model: "rfmix"
+  ancestry_file: null
+
+localAncestry:
+  method: "rfmix"
+  RFMIX: true
+  test: true
+  thin_subjects: 0.1
+  pbwt_modulo: 0.02
+  pbwt_depth: 4
+  chromosomes: [1]
+  figures: "figures"
+
+internalPCA:
+  method: "plink2"
+  npc: 20
+  maf: 0.05
+  indep_pairwise: "200 50 0.05"
+  max_variants: 150000
+  plot: false
+  color_by: null
+  phenotype_file: null
+
+snpHerit:
+  subset: "full"
+  output: "03-snpHeritability/herit.csv"
+  pheno: "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/Imaging/mr_y_smri__vol__aseg.tsv"
+  covar:
+    - "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/ABCD_general/ab_g_dyn.tsv"
+    - "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/ABCD_general/ab_g_stc.tsv"
+  method: "AdjHE-RE"
+  npc: 10
+  mpheno: "mr_y_smri__vol__aseg__whb_sum"
+  qcovar:
+    - "ab_g_dyn__visit_age"
+    - "ab_g_stc__cohort_sex"
+  covar_discrete: []
+  pheno_filter: "session_id==ses-00A"
+  covar_filter: "session_id==ses-00A"
+  iid_col: "participant_id"
+  fid_col: "ab_g_stc__design_id__fam"
+  loop_covars: false
+  Naive: false
+  std: false
+  k: null
+  RV: null
+  na_values: ["", "NA", "Na", "NAN", "NaN", "missing", "na", "Missing", "MISSING"]
+
+gwas:
+  pheno: "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/Imaging/mr_y_smri__vol__aseg.tsv"
+  mpheno: "mr_y_smri__vol__aseg__whb_sum"
+  methods: ["tractor"]
+  subsets: ["full"]
+  bed_prefix: "f1.b38_1"
+  output_dir: "04-gwas-tractor-snpherit-chr1-100Mb"
+  pheno_filter: "session_id==ses-00A"
+  iid_col: "participant_id"
+  fid_col: "ab_g_stc__design_id__fam"
+  npc: 10
+  covar_filter: "session_id==ses-00A"
+  qcovar:
+    - file: "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/ABCD_general/ab_g_dyn.tsv"
+      columns: ["ab_g_dyn__visit_age"]
+      filters: ["session_id==ses-00A"]
+    - file: "/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/ABCD_general/ab_g_stc.tsv"
+      columns: ["ab_g_stc__cohort_sex"]
+      filters: ["session_id==ses-00A"]
+  prs:
+    enabled: false
+  tractor:
+    num_ancestries: 5
+    method: "linear"
+    run_classic: true
+    classic_sample_set: "unrelated"
+    run_mix: false
+    mix_sample_set: "all"
+    mix_method: "linear"
+    mix_grm_cutoff: 0.0
+    mix_grm_ridge: 0.0
+    mix_ac_threshold: 50
+    mix_chunk_size: 2048
+    mix_score_script: "/opt/Tractor-Mix/TractorMix.score.R"
+    dir: "02-localAncestry"
+    vcf_pattern: "chr{CHR}.100Mb.phased.vcf.gz"
+    msp_pattern: "chr{CHR}.lai.msp.tsv"

@@ -13,6 +13,7 @@ if SNP_HERIT_CONFIG:
         )
     valid_methods = [
         "AdjHE",
+        "AdjHE-RE",
         "AdjHE_fixed",
         "AdjHE_mixed",
         "AdjHE_random",
