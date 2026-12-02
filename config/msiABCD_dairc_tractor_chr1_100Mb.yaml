@@ -65,4 +65,4 @@ gwas:
     mix_score_script: "/opt/Tractor-Mix/TractorMix.score.R"
     dir: "02-localAncestry"
     vcf_pattern: "chr{CHR}.100Mb.phased.vcf.gz"
-    msp_pattern: "chr{CHR}.100Mb.lai.msp.tsv"
+    msp_pattern: "chr{CHR}.lai.msp.tsv"

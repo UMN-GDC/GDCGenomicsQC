@@ -440,6 +440,9 @@ snakemake --profile=../profiles/hpc --configfile ../config/config.yaml full/f1.p
 
 # Run only local ancestry (RFMix or Gnomix)
 snakemake --profile=../profiles/hpc --configfile ../config/config.yaml run_lai
+
+# Run GWAS, including classic TRACTOR when gwas.methods includes "tractor"
+snakemake --profile=../profiles/hpc --configfile ../config/config.yaml run_gwas
 ```
 
 The pipeline ships dozens of rule targets. Use `--list-targets` to discover
@@ -451,6 +454,14 @@ snakemake --configfile ../config/config.yaml --list-targets | less
 
 Unfiltered rule list (`snakemake --list`) shows every rule including
 internal ones; `--list-targets` only shows explicitly designated end-points.
+
+Rule graphs can be emitted as Mermaid. In Snakemake 9, use `--rulegraph mermaid-js`
+(not a separate `--mermaid-js` flag):
+
+```bash
+conda activate snakemake
+snakemake run_gwas run_snpHerit --configfile ../config/config.yaml --rulegraph mermaid-js > rulegraph.mmd
+```
 
 ### Available targets
 

@@ -260,16 +260,50 @@ localAncestry:
 ```
 
 ### Module 8: Global Ancestry Classification
-This module classifies global ancestry using dimension reduction (PCA, UMAP, VAE)
+This module classifies global ancestry using dimension reduction (PCA, UMAP, VAE/popVAE)
 and Random Forest classification. See [](tutorial_ancestry_classification.md) for detailed usage.
+Set `ancestry.model: "vae"` for popVAE latent coordinates (requires the `popvae` container)
+or `"lai"` to classify from RFMix/Gnomix local-ancestry proportions.
 
 Config Options:
 
 ```yaml
 ancestry:
     threshold: 0.8  # Minimum posterior probability for confident classification
-    model: "pca"    # Embedding model: pca, umap, vae, lai ("lai" = local-ancestry proportions from RFMix or Gnomix)
+    model: "pca"    # Embedding model: pca, umap, vae/popVAE, lai ("lai" = local-ancestry proportions from RFMix or Gnomix)
 ```
+
+### Module 9: TRACTOR / admixture-aware GWAS
+For ancestry-aware GWAS, run the `tractor` method on local-ancestry outputs.
+TRACTOR uses per-ancestry hapcounts/dosages from `extractGwasTracts`, merges
+chromosomes, and filters phenotypes to KING-unrelated samples for classic
+TRACTOR (`classic_sample_set: "unrelated"`). KING unrelatedness is applied to
+GWAS/PCA only; phasing and RFMix/Gnomix still use the phased sample set.
+
+```yaml
+gwas:
+    methods: ["tractor"]
+    npc: 10
+    tractor:
+        num_ancestries: 5       # match the MSP ancestry count
+        method: "linear"
+        run_classic: true
+        classic_sample_set: "unrelated"
+        run_mix: false
+        dir: "02-localAncestry"
+        vcf_pattern: "chr{CHR}.100Mb.phased.vcf.gz"
+        msp_pattern: "chr{CHR}.lai.msp.tsv"
+```
+
+`msp_pattern` may instead point at `chr{CHR}.100Mb.lai.msp.tsv`. The ABCD
+chr1 100 Mb job uses the full `chr1.lai.msp.tsv` produced by
+`estimateLocalAncestryPerChromosome`; TRACTOR still reads only the requested
+100 Mb phased VCF. If `msp_pattern` names `chr1.lai.msp.tsv`, the pipeline can
+generate it with RFMix instead of requiring a pre-existing file.
+
+The job script `jobs/msiABCD_dairc_tractor_chr1_100Mb.SLURM` runs
+`gdcgenomicsqc run_gwas` with `--rerun-incomplete --forceall`.
+Tractor-Mix (`run_mix: true`) is implemented but disabled in the standard job.
 
 ## File Naming Conventions
 

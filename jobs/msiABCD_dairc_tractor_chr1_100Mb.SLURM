@@ -14,7 +14,7 @@ command -v gdcgenomicsqc >/dev/null || { echo "gdcgenomicsqc is not loaded" >&2;
 OUT_DIR="/projects/regulated/saonli_abcd/shared/coffm049/abcd_imputed"
 RFMIX_DIR="$OUT_DIR/02-localAncestry"
 TRACTOR_VCF="$RFMIX_DIR/chr1.100Mb.phased.vcf.gz"
-TRACTOR_MSP="$RFMIX_DIR/chr1.100Mb.lai.msp.tsv"
+TRACTOR_MSP="$RFMIX_DIR/chr1.lai.msp.tsv"
 PHENO="/projects/regulated/cdni-nih-bdc/shared/data/ABCD/7.0_ABCD_tabulated_data/Imaging/mr_y_smri__vol__aseg.tsv"
 BED_PREFIX="f1.b38_1"
 BED="$OUT_DIR/full/$BED_PREFIX.bed"
@@ -33,8 +33,7 @@ grep -Eq '^[[:space:]]*run_classic:[[:space:]]*true[[:space:]]*$' "$CONFIGFILE" 
 grep -Eq '^[[:space:]]*classic_sample_set:[[:space:]]*.*unrelated' "$CONFIGFILE" || { echo "Expected tractor.classic_sample_set: unrelated in $CONFIGFILE" >&2; exit 1; }
 grep -Eq '^[[:space:]]*run_mix:[[:space:]]*false[[:space:]]*$' "$CONFIGFILE" || { echo "Expected tractor.run_mix: false for this standard TRACTOR run in $CONFIGFILE" >&2; exit 1; }
 [ -s "$TRACTOR_VCF" ] || { echo "Missing TRACTOR VCF: $TRACTOR_VCF" >&2; exit 1; }
-[ -s "$TRACTOR_MSP" ] || { echo "Missing TRACTOR MSP: $TRACTOR_MSP" >&2; exit 1; }
-
+# TRACTOR_MSP is produced by estimateLocalAncestryPerChromosome when absent.
 if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
     [ -s "$PGEN" ] || { echo "Missing genotype backbone: $PGEN" >&2; exit 1; }
     [ -s "$LIFTED_PVAR" ] || { echo "Missing genotype backbone: $LIFTED_PVAR" >&2; exit 1; }
@@ -45,5 +44,4 @@ if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
 fi
 
 gdcgenomicsqc run_gwas \
-  --configfile "$CONFIGFILE" --rerun-incomplete #--unlock # --dry-run #\
-  # --rerun-incomplete
+  --configfile "$CONFIGFILE" --rerun-incomplete --forceall
