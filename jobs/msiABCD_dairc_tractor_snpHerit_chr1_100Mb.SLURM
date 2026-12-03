@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=dairc_tractor_snpherit_chr1_100Mb
 #SBATCH --output=dairc_tractor_snpherit_chr1_100Mb_%j.log
-#SBATCH --mem=1G
+#SBATCH --mem=8G
 #SBATCH --time=72:00:00
 
 module use "/users/4/coffm049/software/GDCGenomicsQC/envs"
