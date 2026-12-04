@@ -14,7 +14,7 @@ ancestry:
 localAncestry:
   method: "rfmix"
   RFMIX: true
-  test: true
+  test: false
   thin_subjects: 0.1
   pbwt_modulo: 0.02
   pbwt_depth: 4
