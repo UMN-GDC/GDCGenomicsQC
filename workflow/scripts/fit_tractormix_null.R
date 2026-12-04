@@ -38,10 +38,20 @@ if (!opt$pheno_col %in% names(pheno)) {
 }
 covars <- readLines(opt$covar_columns)
 covars <- trimws(covars[nzchar(trimws(covars)) & trimws(covars) != "none"])
+requested_covars <- covars
 missing_covars <- setdiff(covars, names(pheno))
 if (length(missing_covars)) {
-  stop("Missing covariate columns in phenotype file: ", paste(missing_covars, collapse = ", "))
+  message("Skipping covariate columns not found in ", opt$pheno, ": ", paste(missing_covars, collapse = ", "))
+  message("Available columns: ", paste(names(pheno), collapse = ", "))
+  covars <- intersect(covars, names(pheno))
 }
+report_lines <- c(
+  paste0("source=", opt$pheno),
+  paste0("requested=", paste(requested_covars, collapse = ",")),
+  paste0("applied=", paste(covars, collapse = ",")),
+  paste0("skipped=", paste(missing_covars, collapse = ","))
+)
+writeLines(report_lines, paste0(opt$output, ".filter_report.txt"))
 
 grm_ids <- fread(opt$grm_id, header = FALSE, data.table = FALSE)
 if (ncol(grm_ids) < 2) {

@@ -23,6 +23,7 @@ tutorial_1kg_assembly
 tutorial_heritability
 tutorial_phenotype_simulation
 tutorial_release_filter
+filtering
 dev_environments
 linux_cheatsheet
 reference_output_formats

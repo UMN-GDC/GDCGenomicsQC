@@ -9,8 +9,9 @@ discovery (GWAS) and target (PRS) sample sets.
 
 import argparse
 import json
-import re
 import sys
+
+from source_filters import apply_filters, write_report
 
 
 def split_line(line):
@@ -36,49 +37,13 @@ def id_columns(header, iid_col=None, fid_col=None):
     return fid, iid
 
 
-def filter_rows(header, rows, filters, label):
-    lowered = [h.strip().lower() for h in header]
-    for expression in filters or []:
-        match = re.fullmatch(
-            r"\s*([A-Za-z0-9_.]+)\s*(==|!=|>=|<=|>|<)\s*(.+?)\s*",
-            str(expression),
-        )
-        if not match:
-            sys.exit(f"Unsupported {label} filter: {expression}")
-        column, operator, expected = match.groups()
-        if column.lower() not in lowered:
-            sys.exit(f"{label} filter column '{column}' not found in header: {header}")
-        idx = lowered.index(column.lower())
-        expected = expected.strip().strip("\"'")
-        try:
-            expected_num = float(expected)
-        except ValueError:
-            expected_num = None
-
-        def keep(row):
-            value = row[idx] if idx < len(row) else ""
-            try:
-                value_num = float(value)
-            except ValueError:
-                value_num = None
-            if value_num is not None and expected_num is not None:
-                left, right = value_num, expected_num
-            else:
-                left, right = value.strip(), expected
-            if operator == "==":
-                return left == right
-            if operator == "!=":
-                return left != right
-            if operator == ">=":
-                return left >= right
-            if operator == "<=":
-                return left <= right
-            if operator == ">":
-                return left > right
-            return left < right
-
-        rows = [row for row in rows if keep(row)]
-    return rows
+def filter_rows(header, rows, filters, label, source_path=None, reports=None):
+    filtered, report = apply_filters(
+        header, rows, filters, label, source_path, stream=sys.stderr
+    )
+    if reports is not None:
+        reports.append(report)
+    return filtered
 
 
 def index_of(header, value, id_cols, label):
@@ -149,6 +114,8 @@ def main():
                         help="JSON list of covariate file/column specifications")
     parser.add_argument("--gwas-keep", required=True)
     parser.add_argument("--prs-keep", required=True)
+    parser.add_argument("--filter-report", default=None,
+                        help="Write a per-source JSON report of which filters were applied/skipped")
     parser.add_argument("--gwas-pheno", required=True)
     parser.add_argument("--prs-pheno", required=True)
     parser.add_argument("--gwas-covar", required=True)
@@ -157,8 +124,11 @@ def main():
     parser.add_argument("--tractor-pheno", required=True)
     args = parser.parse_args()
 
+    filter_reports = []
     header, rows = read_table(args.pheno)
-    rows = filter_rows(header, rows, args.pheno_filter, "pheno")
+    rows = filter_rows(
+        header, rows, args.pheno_filter, "pheno", args.pheno, filter_reports
+    )
     fid_idx, iid_idx = id_columns(header, args.iid_col, args.fid_col)
     use_fid = fid_idx is not None
     trait_arg = args.mpheno
@@ -212,7 +182,14 @@ def main():
     for spec in specs:
         qheader, qdata = read_table(spec["file"])
         qfilters = list(args.covar_filter or []) + list(spec.get("filters") or [])
-        qdata = filter_rows(qheader, qdata, qfilters, f"covar {spec['file']}")
+        qdata = filter_rows(
+            qheader,
+            qdata,
+            qfilters,
+            f"covar {spec['file']}",
+            spec["file"],
+            filter_reports,
+        )
         qfid, qiid = id_columns(qheader, args.iid_col, args.fid_col)
         skip = {i for i in (qfid, qiid) if i is not None}
         if spec["columns"]:
@@ -301,6 +278,7 @@ def main():
 
     print(f"Discovery samples: {len(gwas_rows)}; target samples: {len(prs_rows)}")
     print(f"Covariates ({len(covar_names)}): {', '.join(covar_names) or 'none'}")
+    write_report(args.filter_report, filter_reports, stream=sys.stderr)
 
 
 if __name__ == "__main__":

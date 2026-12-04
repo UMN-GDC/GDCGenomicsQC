@@ -162,7 +162,7 @@ if SNP_HERIT_ACTIVE:
                 cat >{params.argfile} <<'EOF'
 {params.mash_config}
 EOF
-                MASH --argfile {params.argfile}
+                python {SCRIPTS_DIR}/run_mash_filtered.py --argfile {params.argfile}
                 """
 
     else:
@@ -225,7 +225,7 @@ EOF
                 cat >{params.argfile} <<'EOF'
 {params.mash_config}
 EOF
-                MASH --argfile {params.argfile}
+                python {SCRIPTS_DIR}/run_mash_filtered.py --argfile {params.argfile}
                 """
 
 
@@ -324,5 +324,5 @@ if SIM_CFG.get("enabled", False):
             cat >{params.argfile} <<'EOF'
 {params.mash_config}
 EOF
-            MASH --argfile {params.argfile}
+            python {SCRIPTS_DIR}/run_mash_filtered.py --argfile {params.argfile}
             """

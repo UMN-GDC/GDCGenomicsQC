@@ -348,6 +348,22 @@ snakemake --profile=../profiles/hpc \
 
 ---
 
+## Per-source row filtering (`pheno_filter` / `covar_filter`)
+
+`snpHerit.pheno_filter` and `snpHerit.covar_filter` accept row-filter
+expressions (`column==value`, `column!=value`, `column>=n`, `column<=n`,
+`column>n`, `column<n`; numeric comparison when both sides are numeric, else
+string compare) applied **per data source**. A filter is applied to a source
+only if that source contains the referenced column; otherwise it is skipped
+for that source (not fatal), and sources that cannot be parsed as
+header-bearing tables are passed through unchanged. `pheno_filter` is applied
+to each phenotype source and `covar_filter` to each covariate source; both are
+cleared before MASH is invoked. A per-source JSON report is written to
+`<mash_config>.filter_report.json` (with `mash_config.filtered.json` and
+`filtered_sources/` staging). See [](filtering.md) for full details.
+
+---
+
 ## Missing Values (`na_values`)
 
 By default, MASH recognizes the standard missing markers (empty values, `NA`,

@@ -193,11 +193,15 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                 num_ancs=TRACTOR_NUM_ANCS,
                 method=TRACTOR_METHOD,
                 covar_flag=lambda w, input: (
-                    '--covarcollist "$(if [ -s '
+                    '--covarcollist "$(python '
+                    + str(SCRIPTS_DIR / "apply_source_filters.py")
+                    + " covar-columns --columns-file "
                     + str(input.covar_columns)
-                    + ' ]; then paste -sd, '
-                    + str(input.covar_columns)
-                    + '; else echo none; fi)"'
+                    + " --pheno-file "
+                    + str(input.pheno)
+                    + " --report "
+                    + str(_gwas_outdir(w.subset) / "tractor_covar.filter_report.json")
+                    + ')"'
                 ),
             shell:
                 """

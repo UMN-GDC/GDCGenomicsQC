@@ -317,6 +317,7 @@ if GWAS_ACTIVE:
             prs_pcs=_gwas_outdir("{subset}") / "prs_pcs.tsv",
             tractor_pheno=_gwas_outdir("{subset}") / "tractor_pheno.tsv",
             covar_columns=_gwas_outdir("{subset}") / "gwas_covar.tsv.columns",
+            filter_report=_gwas_outdir("{subset}") / "filter_sources.report.json",
         params:
             mpheno=GWAS_MPHENO,
             npc=GWAS_NPC,
@@ -351,7 +352,8 @@ if GWAS_ACTIVE:
                 --gwas-covar {output.gwas_covar} \
                 --prs-covar {output.prs_covar} \
                 --prs-pcs {output.prs_pcs} \
-                --tractor-pheno {output.tractor_pheno}
+                --tractor-pheno {output.tractor_pheno} \
+                --filter-report {output.filter_report}
             """
 
     if "standard" in GWAS_METHODS:
