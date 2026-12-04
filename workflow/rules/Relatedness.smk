@@ -128,7 +128,7 @@ rule computeGrmUnrelated:
     resources:
         nodes=1,
         mem_mb=32000,
-        runtime=60,
+        runtime=360,
     params:
         input_prefix=lambda wildcards, input: input.pgen[:-5],
     shell:
