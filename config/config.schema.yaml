@@ -349,6 +349,24 @@ localAncestry:
       nullable: true
       description: |
         List of chromosomes for local ancestry. Uses pipeline chromosomes if null.
+    rfmix_mem_mb:
+      type: int
+      default: 64000
+      description: |
+        Slurm memory (MB) for estimateLocalAncestryPerChromosome. RFMix holds
+        the full query+reference genotype matrix in memory, so memory grows
+        with sample count and the number of shared markers. Raise this for
+        large full-sample runs (e.g. 240000 for chr1:1-100Mb with ~10k samples).
+    rfmix_runtime:
+      type: int
+      default: 2880
+      description: |
+        Slurm walltime (minutes) for estimateLocalAncestryPerChromosome.
+    rfmix_threads:
+      type: int
+      default: 4
+      description: |
+        Threads passed to RFMix (--n-threads). More threads reduce walltime.
 
 phenotypeSimulation:
   type: dict
@@ -459,6 +477,11 @@ snpHerit:
       type: str
       default: "AdjHE"
       enum: ["AdjHE", "AdjHE-RE", "AdjHE_fixed", "AdjHE_mixed", "AdjHE_random", "GCTA", "PredLMM", "SWD", "Combat", "Covbat"]
+      description: |
+        Estimator passed to MASH. AdjHE-RE is MASH's site-random-effect
+        extension, implemented as Method "AdjHE" plus RV/random_groups, so it
+        requires snpHerit.RV to name the site column. Without RV it runs plain
+        AdjHE (with a warning).
     npc:
       type: int
       default: 10

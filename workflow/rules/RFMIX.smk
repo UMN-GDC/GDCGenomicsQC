@@ -1,3 +1,5 @@
+RFMIX_CONFIG = config.get("localAncestry", {})
+
 rule estimateLocalAncestryPerChromosome:
     log:
         OUT_DIR / "logs" / "estimateLocalAncestryPerChromosome_{CHR}.log",
@@ -6,11 +8,15 @@ rule estimateLocalAncestryPerChromosome:
     conda:
         "../../envs/rfmix.yml"
     envmodules: *[m for m in (config.get("bcftools_module"), config.get("rfmix_module")) if m]
-    threads: 4
+    threads: RFMIX_CONFIG.get("rfmix_threads", 4)
     resources:
         nodes=1,
-        mem_mb=64000,
-        runtime=1320,
+        # RFMix loads the full query+reference genotype matrix for the region,
+        # so memory scales with (samples x shared markers). The 64 GB default
+        # was exceeded ("Killed" by the Slurm cgroup) on the full-sample
+        # chr1:1-100Mb ABCD run.
+        mem_mb=RFMIX_CONFIG.get("rfmix_mem_mb", 64000),
+        runtime=RFMIX_CONFIG.get("rfmix_runtime", 2880),
     input:
         vcf=OUT_DIR / "02-localAncestry" / "chr{CHR}.phased.vcf.gz",
         ref=rules.preparePhasingReference.output.vcf,

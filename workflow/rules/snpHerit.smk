@@ -1,3 +1,5 @@
+import sys
+
 SNP_HERIT_CONFIG = config.get("snpHerit", {})
 SNP_HERIT_ACTIVE = bool(SNP_HERIT_CONFIG.get("pheno"))
 SNP_HERIT_OUT = SNP_HERIT_CONFIG.get("out")
@@ -26,6 +28,13 @@ if SNP_HERIT_CONFIG:
     method = SNP_HERIT_CONFIG.get("method", "AdjHE")
     if method not in valid_methods:
         raise ValueError(f"snpHerit.method must be one of {valid_methods}")
+    if method == "AdjHE-RE" and not SNP_HERIT_CONFIG.get("RV"):
+        print(
+            "WARNING: snpHerit.method is AdjHE-RE but snpHerit.RV is not set. "
+            "MASH will run AdjHE without site random effects. Set RV to the "
+            "site column (e.g. ab_g_stc__site) to run AdjHE-RE.",
+            file=sys.stderr,
+        )
 
     if SNP_HERIT_ACTIVE:
         has_out = bool(SNP_HERIT_OUT)
@@ -64,12 +73,17 @@ def _mash_config(
     RV=None,
     na_values=None,
 ):
+    requested_method = SNP_HERIT_CONFIG.get("method", "AdjHE")
+    # MASH implements AdjHE-RE (site random effects) as Method="AdjHE" plus
+    # random_groups/--RV. It does not recognise "AdjHE-RE" as a Method name;
+    # passing it through silently produces a result row without h2/SE.
+    mash_method = "AdjHE" if requested_method == "AdjHE-RE" else requested_method
     cfg = {
         "prefix": str(prefix),
         "pheno": [str(p) for p in (pheno if isinstance(pheno, list) else [pheno])],
         "out": str(out),
         "npc": [int(n) for n in (npc if isinstance(npc, list) else [npc])],
-        "Method": SNP_HERIT_CONFIG.get("method", "AdjHE"),
+        "Method": mash_method,
         "iid_col": SNP_HERIT_CONFIG.get("iid_col", "IID"),
         "fid_col": SNP_HERIT_CONFIG.get("fid_col", "FID"),
         "PC": str(eigenvec),
@@ -163,6 +177,7 @@ if SNP_HERIT_ACTIVE:
 {params.mash_config}
 EOF
                 python {SCRIPTS_DIR}/run_mash_filtered.py --argfile {params.argfile}
+                python {SCRIPTS_DIR}/normalize_mash_herit.py {output.estimates}
                 """
 
     else:
@@ -226,6 +241,7 @@ EOF
 {params.mash_config}
 EOF
                 python {SCRIPTS_DIR}/run_mash_filtered.py --argfile {params.argfile}
+                python {SCRIPTS_DIR}/normalize_mash_herit.py {output.estimates} --ancestry {wildcards.subset}
                 """
 
 
@@ -325,4 +341,5 @@ if SIM_CFG.get("enabled", False):
 {params.mash_config}
 EOF
             python {SCRIPTS_DIR}/run_mash_filtered.py --argfile {params.argfile}
+            python {SCRIPTS_DIR}/normalize_mash_herit.py {output.estimates}
             """

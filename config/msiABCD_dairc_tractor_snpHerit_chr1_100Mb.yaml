@@ -15,6 +15,11 @@ localAncestry:
   method: "rfmix"
   RFMIX: true
   test: false
+  # Full-sample RFMix on 100 Mb needs far more than the old 64 GB limit: it
+  # holds all query+reference genotypes for the region in memory.
+  rfmix_mem_mb: 240000
+  rfmix_runtime: 2880
+  rfmix_threads: 16
   thin_subjects: 0.1
   pbwt_modulo: 0.02
   pbwt_depth: 4
