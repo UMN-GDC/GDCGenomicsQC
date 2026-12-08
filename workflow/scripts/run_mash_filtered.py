@@ -45,7 +45,7 @@ def _passthrough_report(role, path, requested, reason):
 
 def _filter_source(role, src, filters, staging_dir, tag):
     src_str = str(src)
-    requested = [str(f) for f in (filters or [])]
+    requested = [str(f) for f in _as_list(filters or [])]
     if not requested:
         rep = _passthrough_report(role, src_str, requested, source_filters.NO_FILTER_REQUESTED)
         rep["role"] = role

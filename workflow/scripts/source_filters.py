@@ -74,7 +74,7 @@ def apply_filters(header, rows, filters, source_label, source_path=None, stream=
     """
     raw_header = [h.lstrip("#").strip() for h in header]
     lowered = [h.strip().lower() for h in raw_header]
-    requested = [str(f) for f in (filters or [])]
+    requested = [str(f) for f in _as_list(filters or [])]
     report = {
         "source": str(source_label),
         "path": None if source_path is None else str(source_path),
