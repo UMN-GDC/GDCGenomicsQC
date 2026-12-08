@@ -312,7 +312,12 @@ A one-shot 100 Mb TRACTOR + SNP heritability job is provided as
 `gdcgenomicsqc run_gwas run_snpHerit --rerun-incomplete --forceall`, uses 10 PCs,
 uses KING-unrelated samples for both TRACTOR and `snpHerit`, keeps phasing/RFMix
 on the full phased sample set, applies the same phenotype and covariates to both,
-and sets `snpHerit.method: "AdjHE-RE"`.
+and sets `snpHerit.method: "AdjHE-RE"`. MASH spells the site-random-effect
+estimator as `Method: "AdjHE"` plus a `random_groups`/`--RV` column, so the
+pipeline maps `AdjHE-RE` to `AdjHE` and requires `snpHerit.RV` (for example
+`ab_g_stc__site`) for a true random-effects run. With `RV: null` it runs plain
+`AdjHE`. The rule normalises MASH's output so `herit.csv` always contains
+`h2` and `SE` (MASH reports `var(h2)`, from which `SE = sqrt(var(h2))`).
 
 ## File Naming Conventions
 
