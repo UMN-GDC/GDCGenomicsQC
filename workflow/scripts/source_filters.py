@@ -12,6 +12,14 @@ import os
 import re
 import sys
 
+
+def _as_list(value):
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
+
 FILTER_RE = re.compile(r"\s*([A-Za-z0-9_.]+)\s*(==|!=|>=|<=|>|<)\s*(.+?)\s*")
 
 COLUMN_NOT_FOUND = "column_not_found"
@@ -152,7 +160,7 @@ def filter_source_file(in_path, out_path, filters, source_label=None, stream=Non
     ``source_not_filterable`` skipped record instead of failing.
     """
     source_label = str(source_label or in_path)
-    requested = [str(f) for f in (filters or [])]
+    requested = [str(f) for f in _as_list(filters or [])]
     if not requested:
         return in_path, {
             "source": source_label,
