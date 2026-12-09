@@ -154,7 +154,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
             threads: 8,
             resources:
                 nodes=1,
-                mem_mb=32000,
+                mem_mb=64000,
                 runtime=1040,
             input:
                 dosage=expand(

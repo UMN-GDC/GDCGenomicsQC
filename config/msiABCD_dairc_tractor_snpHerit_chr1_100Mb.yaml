@@ -58,7 +58,7 @@ snpHerit:
   Naive: false
   std: false
   k: null
-  RV: null
+  RV: "ab_g_stc__site"
   na_values: ["", "NA", "Na", "NAN", "NaN", "missing", "na", "Missing", "MISSING"]
 
 gwas:
@@ -86,6 +86,7 @@ gwas:
     num_ancestries: 5
     method: "linear"
     run_classic: true
+    mem_mb: 64000
     classic_sample_set: "unrelated"
     run_mix: false
     mix_sample_set: "all"

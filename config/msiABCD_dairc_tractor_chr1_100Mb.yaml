@@ -54,6 +54,7 @@ gwas:
     num_ancestries: 5
     method: "linear"
     run_classic: true
+    mem_mb: 64000
     classic_sample_set: "unrelated"
     run_mix: false
     mix_sample_set: "all"
