@@ -42,5 +42,9 @@ if [ ! -s "$BED" ] || [ ! -s "$BIM" ] || [ ! -s "$FAM" ]; then
     fi
 fi
 
+# Tractor-only; comment out `run_gwas` below before uncommenting:
+# gdcgenomicsqc --until runTractor \
+#   --configfile "$CONFIGFILE"
+
 gdcgenomicsqc run_gwas \
   --configfile "$CONFIGFILE" --rerun-incomplete --forceall
