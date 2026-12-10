@@ -151,7 +151,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                 CONTAINER_TRACTOR,
             conda:
                 "../../envs/tractor.yml",
-            threads: 8,
+            threads: 4,
             resources:
                 nodes=1,
                 mem_mb=64000,
@@ -211,6 +211,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                     --sampleidcol IID \
                     --phenocol PHENO \
                     --method {params.method} \
+                    --chunksize 5000 \
                     --nthreads {threads} \
                     {params.covar_flag} \
                     --output {output.raw}
