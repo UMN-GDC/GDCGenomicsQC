@@ -83,6 +83,11 @@ GWAS_PR_TARGET_SUBSET = GWAS_PR_CONFIG.get("target_subset", GWAS_PR_SOURCE_SUBSE
 
 TRACTOR_CONFIG = GWAS_CONFIG.get("tractor", {})
 TRACTOR_NUM_ANCS = int(TRACTOR_CONFIG.get("num_ancestries", 2))
+TRACTOR_OUTPUT_ANCESTRIES = TRACTOR_CONFIG.get("output_ancestries")
+if TRACTOR_OUTPUT_ANCESTRIES is None:
+    TRACTOR_OUTPUT_ANCESTRIES = list(range(TRACTOR_NUM_ANCS))
+else:
+    TRACTOR_OUTPUT_ANCESTRIES = [int(anc) for anc in TRACTOR_OUTPUT_ANCESTRIES]
 TRACTOR_METHOD = TRACTOR_CONFIG.get("method", "linear")
 TRACTOR_VCF_PATTERN = TRACTOR_CONFIG.get("vcf_pattern", "chr{CHR}.phased.vcf.gz")
 TRACTOR_MSP_PATTERN = TRACTOR_CONFIG.get("msp_pattern", "chr{CHR}.lai.msp.tsv")
@@ -212,7 +217,7 @@ def _gwas_outputs_for_subset(subset):
             if TRACTOR_RUN_CLASSIC:
                 outs.extend(
                     _gwas_method_sumstats(subset, "tractor", i)
-                    for i in range(TRACTOR_NUM_ANCS)
+                    for i in TRACTOR_OUTPUT_ANCESTRIES
                 )
             if TRACTOR_RUN_MIX:
                 outs.extend(

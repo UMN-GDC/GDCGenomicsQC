@@ -179,7 +179,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                 sumstats=expand(
                     _gwas_outdir("{subset}")
                     / f"tractor{TRACTOR_CLASSIC_SUFFIX}.anc{{anc}}.sumstats.tsv",
-                    anc=range(TRACTOR_NUM_ANCS),
+                    anc=TRACTOR_OUTPUT_ANCESTRIES,
                     subset=["{subset}"],
                 ),
             params:
@@ -190,7 +190,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                 sumstats_prefix=lambda w: str(
                     _gwas_outdir(w.subset) / f"tractor{TRACTOR_CLASSIC_SUFFIX}.anc"
                 ),
-                num_ancs=TRACTOR_NUM_ANCS,
+                output_ancestries=" ".join(str(anc) for anc in TRACTOR_OUTPUT_ANCESTRIES),
                 method=TRACTOR_METHOD,
                 covar_flag=lambda w, input: (
                     '--covarcollist "$(python '
@@ -215,7 +215,7 @@ if GWAS_ACTIVE and "tractor" in GWAS_METHODS:
                     --nthreads {threads} \
                     {params.covar_flag} \
                     --output {output.raw}
-                for anc in $(seq 0 $(({params.num_ancs} - 1))); do
+                for anc in {params.output_ancestries}; do
                     python {SCRIPTS_DIR}/format_gwas_sumstats.py \
                         --method tractor \
                         --ancestry ${{anc}} \

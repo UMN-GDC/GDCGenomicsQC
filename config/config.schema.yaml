@@ -755,6 +755,11 @@ gwas:
           type: int
           default: 2
           description: Number of local ancestries in the MSP file.
+        output_ancestries:
+          type: list
+          nullable: true
+          default: null
+          description: Ancestry indices to emit; default is every ancestry. Full regression still uses num_ancestries.
         method:
           type: str
           default: "linear"

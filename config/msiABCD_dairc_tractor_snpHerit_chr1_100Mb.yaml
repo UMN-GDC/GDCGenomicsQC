@@ -83,7 +83,8 @@ gwas:
   prs:
     enabled: false
   tractor:
-    num_ancestries: 4
+    num_ancestries: 5
+    output_ancestries: [0, 1, 2, 3]
     method: "linear"
     run_classic: true
     mem_mb: 64000
