@@ -319,6 +319,80 @@ pipeline maps `AdjHE-RE` to `AdjHE` and requires `snpHerit.RV` (for example
 `AdjHE`. The rule normalises MASH's output so `herit.csv` always contains
 `h2` and `SE` (MASH reports `var(h2)`, from which `SE = sqrt(var(h2))`).
 
+### Module 10: Polygenic risk scores (PRS)
+
+The PRS stage (`preparePRSInputs` → single-/multi-ancestry method rules;
+targets `run_preparePRSInputs`, `run_singleAncestryPRS`,
+`run_singleAncestryPRSPipelines`, `run_multiAncestryPRSPipelines`,
+`run_allPRSPipelines`) can be fed three ways:
+
+1. **Internal GWAS split** — with `gwas.prs.enabled: true`, GWAS runs on a
+   discovery subset and the remaining samples are staged as the PRS target
+   (`stageGwasForPrs`). `gwas.prs.source_subset` must equal
+   `gwas.prs.target_subset`; use external mode (below) for cross-ancestry
+   transfer.
+2. **Simulation** — `phenotypeSimulation` outputs (default path of
+   `preparePRSInputs`).
+3. **External summary statistics** — set both `prsPipeline.external.target_bed`
+   and `prsPipeline.external.target_sumstats`; `preparePRSInputs` then runs
+   `workflow/scripts/prepare_external_prs_inputs.sh` instead of the simulation
+   layout. No GWAS is run and **no samples are split** — the full target
+   genotype set becomes the study sample.
+
+#### External summary statistics
+
+```yaml
+prsPipeline:
+    external:
+        target_bed: "/path/to/genotypes"          # prefix; ".bed" optional
+        target_sumstats: "/path/to/height_EUR.tsv"
+        target_pheno: "/path/to/pheno.tsv"        # optional; else .fam col 6
+        # optional, for multi-ancestry methods / cross-ancestry transfer:
+        anc2_bed: "/path/to/genotypes"            # defaults to target_bed
+        training_sumstats: "/path/to/height_AFR.tsv"
+        training_pheno: "/path/to/pheno.tsv"      # defaults to target_pheno
+        # optional explicit overrides: target_bim/target_fam, anc2_bim/anc2_fam
+phenotypeSimulation:
+    ancestries: ["AFR", "EUR"]   # labels only in external mode (see below)
+```
+
+Summary-stat files are tab-separated with a header; column names are matched
+case-insensitively: `SNP` (`rsid`/`ID` also accepted), `CHR` (`CHROM`),
+`A1` (`ALT`), `A2` (`REF`), `BETA` (`beta`/`b`), `SE` (`beta_se`),
+`P` (`pval`/`p_value`), and optional `N` (written as `NA` when absent).
+Files are normalised to `SNP CHR A1 A2 BETA SE P N` (target) and the
+`rsid CHR A1 A2 beta beta_se p N` single-ancestry variant, with alleles/build
+harmonised by the user beforehand. If `training_sumstats` is omitted it
+defaults to the target stats, which is only meaningful for single-ancestry
+methods. `n_total_gwas` in the generated single-ancestry config is taken
+from the target stats' `N` column.
+
+#### Discovery/target split (internal mode only)
+
+`gwas.gwas_fraction` (default `0.5`) is the fraction assigned to GWAS
+*discovery*; the PRS target gets the remainder (`1 − gwas_fraction`), split
+per subset by `select_gwas_samples.py` with seed `gwas.seed` (default 42) —
+e.g. `gwas_fraction: 0.2` puts 80% of a subset (such as AFR) in testing.
+The split only happens when `gwas.prs.enabled: true`; otherwise both keep
+files contain every sample. A separate `prsPipeline.gwas_fraction`/`seed`
+pair controls the simulation-based `preparePRSInputs` split.
+
+#### Which ancestries are scored
+
+In the `preparePRSInputs` pathway the PRS stage is a two-ancestry design
+driven by `phenotypeSimulation.ancestries` (default `["AFR", "EUR"]`):
+
+- `ancestries[0]` (**ANC1**) is the **target**: single-ancestry methods score
+  ANC1 only, and multi-ancestry methods score ANC1 using both ancestries'
+  training statistics.
+- `ancestries[1]` (**ANC2**) is the auxiliary **training** ancestry for
+  multi-ancestry methods; it is not itself scored as a target.
+
+To obtain scores *for* a different target ancestry, swap the order
+(e.g. `["EUR", "AFR"]`) and re-run; running both orderings yields both
+target result sets. Adding further ancestries to the list, or changing
+`gwas.subsets`, does not add scored targets.
+
 ## File Naming Conventions
 
 The pipeline uses a structured naming convention for intermediate and output files.

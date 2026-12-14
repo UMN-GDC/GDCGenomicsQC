@@ -443,6 +443,10 @@ snakemake --profile=../profiles/hpc --configfile ../config/config.yaml run_lai
 
 # Run GWAS, including classic TRACTOR when gwas.methods includes "tractor"
 snakemake --profile=../profiles/hpc --configfile ../config/config.yaml run_gwas
+
+# Prepare PRS inputs only (internal GWAS split, simulation, or external
+# prsPipeline.external summary statistics — see docs/genomics.md Module 10)
+snakemake --profile=../profiles/hpc --configfile ../config/config.yaml run_preparePRSInputs
 ```
 
 The pipeline ships dozens of rule targets. Use `--list-targets` to discover
