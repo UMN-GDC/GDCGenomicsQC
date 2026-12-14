@@ -420,9 +420,14 @@ prsPipeline:
     # Column name for family ID (case-insensitive)
     fid_col: "FID"
     
-    # External data mode: Use external GWAS and genotype data instead of simulation
-    # If set, the pipeline will use these files directly without running preparePRSInputs
-    # Leave empty/null to use simulation-based inputs from phenotypeSimulation
+    # External data mode: use external GWAS summary statistics + target genotypes.
+    # When target_bed + target_sumstats are set, preparePRSInputs stages them
+    # (workflow/scripts/prepare_external_prs_inputs.sh) instead of the
+    # simulation layout/GLMs: no GWAS is run and no samples are split.
+    # Summary stats header (case-insensitive): SNP, CHR|CHROM, A1|ALT, A2|REF,
+    # BETA|beta, SE|beta_se, P|pval, optional N. Omit anc2_*/training_* for
+    # single-ancestry use (training then defaults to the target stats).
+    # Leave null to use simulation-based inputs from phenotypeSimulation.
     external:
         # Required for single-ancestry PRS:
         target_bed: null          # Path to target PLINK bed file (without extension)

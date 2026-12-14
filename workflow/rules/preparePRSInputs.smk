@@ -23,6 +23,31 @@ PRS_OUT_DIR = Path(
     )
 )
 
+# External-stats mode: prsPipeline.external.{target_bed,target_sumstats,...}
+# bypasses the simulation layout + internal GLMs; no samples are split.
+PRS_EXTERNAL = PRS_CONFIG.get("external", {}) or {}
+PRS_EXTERNAL_ACTIVE = bool(PRS_EXTERNAL.get("target_sumstats"))
+if PRS_EXTERNAL_ACTIVE and not PRS_EXTERNAL.get("target_bed"):
+    raise ValueError(
+        "prsPipeline.external.target_bed is required when "
+        "prsPipeline.external.target_sumstats is set"
+    )
+
+
+def _prs_bed_prefix(path):
+    text = str(path)
+    return text[: -len(".bed")] if text.endswith(".bed") else text
+
+
+def _prs_input_pair(prefix_key, bim_key, fam_key):
+    """(bed,bim,fam) paths for one external ancestry; defaults to target pair."""
+    prefix = _prs_bed_prefix(PRS_EXTERNAL.get(prefix_key) or PRS_EXTERNAL.get("target_bed"))
+    return (
+        Path(prefix + ".bed"),
+        Path(str(PRS_EXTERNAL.get(bim_key) or prefix + ".bim")),
+        Path(str(PRS_EXTERNAL.get(fam_key) or prefix + ".fam")),
+    )
+
 
 rule checkPRSPipelinePath:
     log:
@@ -82,12 +107,44 @@ rule preparePRSInputs:
         mem_mb=16000,
         runtime=120,
     input:
-        anc1_bed=PRS_SIM_DIR / f"{PRS_ANC1}_simulation.bed",
-        anc1_bim=PRS_SIM_DIR / f"{PRS_ANC1}_simulation.bim",
-        anc1_fam=PRS_SIM_DIR / f"{PRS_ANC1}_simulation.fam",
-        anc2_bed=PRS_SIM_DIR / f"{PRS_ANC2}_simulation.bed",
-        anc2_bim=PRS_SIM_DIR / f"{PRS_ANC2}_simulation.bim",
-        anc2_fam=PRS_SIM_DIR / f"{PRS_ANC2}_simulation.fam",
+        anc1_bed=lambda w: (
+            _prs_input_pair("target_bed", "target_bim", "target_fam")[0]
+            if PRS_EXTERNAL_ACTIVE
+            else PRS_SIM_DIR / f"{PRS_ANC1}_simulation.bed"
+        ),
+        anc1_bim=lambda w: (
+            _prs_input_pair("target_bed", "target_bim", "target_fam")[1]
+            if PRS_EXTERNAL_ACTIVE
+            else PRS_SIM_DIR / f"{PRS_ANC1}_simulation.bim"
+        ),
+        anc1_fam=lambda w: (
+            _prs_input_pair("target_bed", "target_bim", "target_fam")[2]
+            if PRS_EXTERNAL_ACTIVE
+            else PRS_SIM_DIR / f"{PRS_ANC1}_simulation.fam"
+        ),
+        anc2_bed=lambda w: (
+            _prs_input_pair("anc2_bed", "anc2_bim", "anc2_fam")[0]
+            if PRS_EXTERNAL_ACTIVE
+            else PRS_SIM_DIR / f"{PRS_ANC2}_simulation.bed"
+        ),
+        anc2_bim=lambda w: (
+            _prs_input_pair("anc2_bed", "anc2_bim", "anc2_fam")[1]
+            if PRS_EXTERNAL_ACTIVE
+            else PRS_SIM_DIR / f"{PRS_ANC2}_simulation.bim"
+        ),
+        anc2_fam=lambda w: (
+            _prs_input_pair("anc2_bed", "anc2_bim", "anc2_fam")[2]
+            if PRS_EXTERNAL_ACTIVE
+            else PRS_SIM_DIR / f"{PRS_ANC2}_simulation.fam"
+        ),
+        ext_target_sumstats=lambda w: (
+            [PRS_EXTERNAL.get("target_sumstats")] if PRS_EXTERNAL_ACTIVE else []
+        ),
+        ext_training_sumstats=lambda w: (
+            [PRS_EXTERNAL.get("training_sumstats")]
+            if PRS_EXTERNAL_ACTIVE and PRS_EXTERNAL.get("training_sumstats")
+            else []
+        ),
     output:
         target_sumstats=PRS_OUT_DIR / "gwas" / "target_sumstats.txt",
         training_sumstats=PRS_OUT_DIR / "gwas" / "training_sumstats.txt",
@@ -117,19 +174,48 @@ rule preparePRSInputs:
         plink2=PRS_CONFIG.get("path_plink2", "plink2"),
         prs_pipeline_dir=PRS_PIPELINE_PATH,
         script=Path(workflow.basedir) / "scripts" / "prepare_prs_inputs.sh",
+        ext_script=Path(workflow.basedir) / "scripts" / "prepare_external_prs_inputs.sh",
+        ext_target_bed=str(PRS_EXTERNAL.get("target_bed") or ""),
+        ext_target_bim=str(PRS_EXTERNAL.get("target_bim") or ""),
+        ext_target_fam=str(PRS_EXTERNAL.get("target_fam") or ""),
+        ext_target_pheno=str(PRS_EXTERNAL.get("target_pheno") or ""),
+        ext_anc2_bed=str(PRS_EXTERNAL.get("anc2_bed") or ""),
+        ext_anc2_bim=str(PRS_EXTERNAL.get("anc2_bim") or ""),
+        ext_anc2_fam=str(PRS_EXTERNAL.get("anc2_fam") or ""),
+        ext_training_pheno=str(PRS_EXTERNAL.get("training_pheno") or ""),
+        ext_target_sumstats=str(PRS_EXTERNAL.get("target_sumstats") or ""),
+        ext_training_sumstats=str(PRS_EXTERNAL.get("training_sumstats") or ""),
     shell:
         """
-        bash {params.script} \
-            --sim-dir {params.sim_dir} \
-            --out-dir {params.out_dir} \
-            --anc1 {params.anc1} \
-            --anc2 {params.anc2} \
-            --phenotype-index {params.phenotype_index} \
-            --gwas-fraction {params.gwas_fraction} \
-            --seed {params.seed} \
-            --plink2-bin {params.plink2} \
-            --prs-pipeline-dir {params.prs_pipeline_dir} \
-            > {log} 2>&1
+        if [ -n "{params.ext_target_bed}" ]; then
+            bash {params.ext_script} \
+                --out-dir {params.out_dir} \
+                --anc1 {params.anc1} \
+                --anc2 {params.anc2} \
+                --target-bed "{params.ext_target_bed}" \
+                --target-sumstats "{params.ext_target_sumstats}" \
+                $([ -n "{params.ext_target_bim}" ] && echo --target-bim "{params.ext_target_bim}") \
+                $([ -n "{params.ext_target_fam}" ] && echo --target-fam "{params.ext_target_fam}") \
+                $([ -n "{params.ext_target_pheno}" ] && echo --target-pheno "{params.ext_target_pheno}") \
+                $([ -n "{params.ext_anc2_bed}" ] && echo --anc2-bed "{params.ext_anc2_bed}") \
+                $([ -n "{params.ext_anc2_bim}" ] && echo --anc2-bim "{params.ext_anc2_bim}") \
+                $([ -n "{params.ext_anc2_fam}" ] && echo --anc2-fam "{params.ext_anc2_fam}") \
+                $([ -n "{params.ext_training_sumstats}" ] && echo --training-sumstats "{params.ext_training_sumstats}") \
+                $([ -n "{params.ext_training_pheno}" ] && echo --training-pheno "{params.ext_training_pheno}") \
+                > {log} 2>&1
+        else
+            bash {params.script} \
+                --sim-dir {params.sim_dir} \
+                --out-dir {params.out_dir} \
+                --anc1 {params.anc1} \
+                --anc2 {params.anc2} \
+                --phenotype-index {params.phenotype_index} \
+                --gwas-fraction {params.gwas_fraction} \
+                --seed {params.seed} \
+                --plink2-bin {params.plink2} \
+                --prs-pipeline-dir {params.prs_pipeline_dir} \
+                > {log} 2>&1
+        fi
         """
 
 
