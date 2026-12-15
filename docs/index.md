@@ -2,7 +2,9 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/UMN-GDC/GDCGenomicsQC/ci.yml?branch=main&logo=githubactions)](https://github.com/UMN-GDC/GDCGenomicsQC/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24493478.svg)](https://doi.org/10.5281/zenodo.24493478)
+[![RRID](https://img.shields.io/badge/RRID-SCR_029468-blue)](https://scicrunch.org/resources/data/record/nlx_154697-1/SCR_029468/view)
+[![bio.tools](https://img.shields.io/badge/bio.tools-GDCGenomicsQC-blue)](https://bio.tools/gdcgenomicsqc)
 [![Release](https://img.shields.io/github/v/release/UMN-GDC/GDCGenomicsQC?logo=github)](https://github.com/UMN-GDC/GDCGenomicsQC/releases)
 
 This project provides tools and pipelines for interacting with the

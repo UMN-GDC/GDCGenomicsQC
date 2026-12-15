@@ -9,8 +9,10 @@
 [![Documentation](https://img.shields.io/badge/docs-readthedocs-blue?style=for-the-badge&logo=readthedocs)](https://gdcgenomicsqc.readthedocs.io/en/latest/)
 [![CI](https://img.shields.io/github/actions/workflow/status/UMN-GDC/GDCGenomicsQC/ci.yml?branch=main&style=for-the-badge&logo=githubactions)](https://github.com/UMN-GDC/GDCGenomicsQC/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg?style=for-the-badge)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24493478.svg?style=for-the-badge)](https://doi.org/10.5281/zenodo.24493478)
 [![Release](https://img.shields.io/github/v/release/UMN-GDC/GDCGenomicsQC?style=for-the-badge&logo=github)](https://github.com/UMN-GDC/GDCGenomicsQC/releases)
+[![RRID](https://img.shields.io/badge/RRID-SCR_029468-blue?style=for-the-badge)](https://scicrunch.org/resources/data/record/nlx_154697-1/SCR_029468/view)
+[![bio.tools](https://img.shields.io/badge/bio.tools-GDCGenomicsQC-blue?style=for-the-badge)](https://bio.tools/gdcgenomicsqc)
 
 A quality control pipeline for genomics data developed by the Masonic Institute of the Developing Brain at the University of Minnesota. The pipeline is built utilizing [Plink](https://www.cog-genomics.org/plink/), [Liftover](https://genome.ucsc.edu/cgi-bin/hgLiftOver), [R-language](https://www.r-project.org/), [Python](https://www.python.org/), and [bash](https://www.gnu.org/software/bash/), and  housed in a [Docker image](https://hub.docker.com/_/docker). The steps in the pipeline are detailed [here](https://gdcgenomicsqc.readthedocs.io/en/latest/)
 
