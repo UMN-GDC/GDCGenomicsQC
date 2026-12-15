@@ -5,6 +5,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24493478.svg)](https://doi.org/10.5281/zenodo.24493478)
 [![RRID](https://img.shields.io/badge/RRID-SCR_029468-blue)](https://scicrunch.org/resources/data/record/nlx_154697-1/SCR_029468/view)
 [![bio.tools](https://img.shields.io/badge/bio.tools-GDCGenomicsQC-blue)](https://bio.tools/gdcgenomicsqc)
+[![WorkflowHub](https://img.shields.io/badge/WorkflowHub-2424-blue)](https://workflowhub.eu/workflows/2424)
 [![Release](https://img.shields.io/github/v/release/UMN-GDC/GDCGenomicsQC?logo=github)](https://github.com/UMN-GDC/GDCGenomicsQC/releases)
 
 This project provides tools and pipelines for interacting with the

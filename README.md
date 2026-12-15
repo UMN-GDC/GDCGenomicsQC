@@ -13,6 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/UMN-GDC/GDCGenomicsQC?style=for-the-badge&logo=github)](https://github.com/UMN-GDC/GDCGenomicsQC/releases)
 [![RRID](https://img.shields.io/badge/RRID-SCR_029468-blue?style=for-the-badge)](https://scicrunch.org/resources/data/record/nlx_154697-1/SCR_029468/view)
 [![bio.tools](https://img.shields.io/badge/bio.tools-GDCGenomicsQC-blue?style=for-the-badge)](https://bio.tools/gdcgenomicsqc)
+[![WorkflowHub](https://img.shields.io/badge/WorkflowHub-2424-blue?style=for-the-badge)](https://workflowhub.eu/workflows/2424)
 
 A quality control pipeline for genomics data developed by the Masonic Institute of the Developing Brain at the University of Minnesota. The pipeline is built utilizing [Plink](https://www.cog-genomics.org/plink/), [Liftover](https://genome.ucsc.edu/cgi-bin/hgLiftOver), [R-language](https://www.r-project.org/), [Python](https://www.python.org/), and [bash](https://www.gnu.org/software/bash/), and  housed in a [Docker image](https://hub.docker.com/_/docker). The steps in the pipeline are detailed [here](https://gdcgenomicsqc.readthedocs.io/en/latest/)
 
